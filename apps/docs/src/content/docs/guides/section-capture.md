@@ -131,6 +131,30 @@ routes: [{
 }],
 ```
 
+## Discover pages and sections automatically
+
+For a live production-to-staging comparison, set `autoSections: true` and omit `routes`.
+The following config compares visible `main > section` elements at each configured viewport:
+
+```ts
+import { defineConfig } from "visualguard";
+
+export default defineConfig({
+  baseURL: { production: "https://www.example.com", staging: "http://localhost:3000" },
+  autoSections: true,
+});
+```
+
+Run `npx --no-install visualguard test --list` to inspect the discovered sections. Auto mode
+opens both sites in a browser even for this preview. Run `npx --no-install visualguard test --no-ai`
+to capture them, then `npx --no-install visualguard report` to inspect the evidence.
+
+- Page discovery checks each site's sitemap and falls back to crawling static links when needed. It combines the paths from both sides. The default discovery limit is 50 paths per site and crawl depth is two. An unlinked page absent from the sitemap needs an explicit route.
+- For different markup, use a CSS selector such as `autoSections: { selector: ".landing-content > .panel" }`. Sections are counted independently at each viewport. Explicit page or section overrides on a route still apply.
+- Sections with unique test IDs or element IDs pair across moves. Among the remaining sections, shared unique headings pair first, then anonymous sections pair in DOM order. Use stable IDs when similar sections can move or disappear in the middle.
+- A section found only on staging is marked **added**. One found only on production is marked **removed**. Each gets a Review finding and a screenshot from the side where it exists. A 404 or 410 on one side counts as an absent page. Other inspection failures surface as errors.
+- When neither page has visible matches, the plan warns and uses a full-page comparison. Saved-baseline workflows continue to use explicit selectors or numbered sections.
+
 ## Test numbered sections on your own site
 
 ### 1. Inspect the page on both sites

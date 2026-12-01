@@ -175,6 +175,9 @@ export class Run extends RunEmitter {
     }
     const liveEnvs: readonly Env[] =
       mode === "compare" && !this.options.references ? ENVS : ["staging"];
+    if (config.autoSections && mode !== "compare") {
+      throw new ConfigError("autoSections requires two live environments");
+    }
     const plan = this.options.jobs
       ? {
           jobs: this.options.jobs,
@@ -404,6 +407,7 @@ export class Run extends RunEmitter {
 
     const result: JobResult = {
       id: job.id,
+      sectionChange: job.sectionChange,
       capturePolicy: capturePolicy(this.config, job),
       renderingIdentity: renderingIdentity(this.config, job),
       route: job.route,
@@ -427,6 +431,8 @@ export class Run extends RunEmitter {
 
     // Capture production then staging back to back to keep time skew small.
     for (const env of liveEnvs) {
+      if (job.sectionChange === "added" && env === "production") continue;
+      if (job.sectionChange === "removed" && env === "staging") continue;
       try {
         let dom: DomSnapshot | undefined;
         const outcome = await capturePage({
@@ -465,6 +471,19 @@ export class Run extends RunEmitter {
         result.error = { stage: "capture", message: `${env}: ${errorMessage(error)}` };
         return finish();
       }
+    }
+
+    if (job.sectionChange) {
+      result.findings = [
+        {
+          severity: "review",
+          source: "heuristic",
+          message: `Section ${job.sectionChange}: ${job.name}`,
+        },
+        ...healthFindings(result.captures, { checks: this.config.checks }),
+      ];
+      result.status = applyFindings("review", result.findings);
+      return finish();
     }
 
     const baselinePath = this.options.baselineDir

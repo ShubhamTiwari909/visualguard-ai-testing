@@ -256,15 +256,24 @@ export async function printJobList(
   write(`  ${pc.dim("staging   ")}   ${config.baseURL.staging}`);
   write(`  ${pc.dim("viewports ")}   ${Object.keys(config.viewports).join(", ")}`);
   write();
-  for (const route of plan.routes) {
-    write(`  ${route.paths.production.padEnd(width)}  →  ${route.paths.staging}`);
+  if (config.autoSections) {
+    for (const job of plan.jobs) {
+      write(`  ${job.name} (${job.viewport})${job.sectionChange ? ` · ${job.sectionChange}` : ""}`);
+    }
+  } else {
+    for (const route of plan.routes) {
+      write(`  ${route.paths.production.padEnd(width)}  →  ${route.paths.staging}`);
+    }
   }
   if (plan.warnings.length > 0) write();
   for (const warning of plan.warnings) write(pc.yellow(`  ⚠ ${warning}`));
   write();
   const viewportCount = Object.keys(config.viewports).length;
-  write(
-    `  ${pluralize(plan.jobs.length, "job")} (${pluralize(plan.routes.length, "route")} × ${pluralize(viewportCount, "viewport")})`,
-  );
+  if (config.autoSections) write(`  ${pluralize(plan.jobs.length, "job")}`);
+  else {
+    write(
+      `  ${pluralize(plan.jobs.length, "job")} (${pluralize(plan.routes.length, "route")} × ${pluralize(viewportCount, "viewport")})`,
+    );
+  }
   write();
 }

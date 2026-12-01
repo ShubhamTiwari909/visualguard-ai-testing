@@ -15,6 +15,7 @@ import type { ResolvedConfig } from "../config/resolve.js";
 import { resolveRoutes } from "../config/routes.js";
 import { screenshotSelector } from "../config/screenshot.js";
 import { joinURL, routeSlug, shortHash, type ExpandedRoute } from "../config/urls.js";
+import { planAutoSections } from "./auto-sections.js";
 import { ConfigError } from "./errors.js";
 import type { Env, JobSpec } from "./types.js";
 
@@ -99,7 +100,7 @@ export async function planJobs(
       : resolved.routes;
   return {
     routes,
-    jobs: buildJobs(config, routes),
+    jobs: await planAutoSections(config, buildJobs(config, routes), resolved.warnings),
     warnings: resolved.warnings,
     source: resolved.source,
   };

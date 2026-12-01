@@ -454,7 +454,7 @@ export function JobDetail(props: JobDetailProps) {
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={job.status} />
           <h2 id="job-title" className="font-mono text-lg font-semibold break-all">
-            {job.route}
+            {job.capturePolicy?.screenshot.selector ? job.name : job.route}
           </h2>
           <Pill>{job.viewport}</Pill>
           {job.diff && job.diff.diffPixels > 0 && (
