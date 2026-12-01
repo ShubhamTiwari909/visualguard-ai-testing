@@ -190,16 +190,20 @@ async function captureOnce(
     }
   }
 
+  const captureJob =
+    env === "production" && job.referenceSelector
+      ? { ...job, screenshotSelector: job.referenceSelector }
+      : job;
   const shot = await stabilizeAndShoot(page, {
     config,
-    job,
+    job: captureJob,
     health,
     network,
     clock: stabilize.pauseClock ? { base: clockBase, installedAt } : undefined,
     hookContext,
   });
 
-  await afterScreenshot?.(page, screenshotSelector(config, job));
+  await afterScreenshot?.(page, screenshotSelector(config, captureJob));
 
   if (checks && config.checks.accessibility.enabled) {
     // axe schedules work with timers, which the paused clock would hold forever.

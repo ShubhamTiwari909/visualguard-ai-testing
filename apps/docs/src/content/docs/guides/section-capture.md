@@ -114,6 +114,83 @@ Each section has its own job, screenshots, comparison, and baseline. `selector: 
 
 Use `--only /checkout` to filter existing route entries while preserving their section settings. `--route /checkout` replaces the configured route entries, so per-route selectors are lost and only the global selector can apply. Do not expect either flag to discover every marked section automatically.
 
+## Pair different test IDs or compare numbered sections
+
+Prefer stable test IDs when a redesign moves or inserts sections. For example, this route
+compares the old pricing panel with its replacement. To compare two elements on the
+same live page, set both base URLs to that site's origin and use two-URL comparison mode.
+
+```ts
+routes: [{
+  path: "/plans",
+  name: "Pricing",
+  screenshot: {
+    referenceSelector: '[data-testid="old-pricing"]', // production
+    selector: '[data-testid="pricing-v2"]',          // staging
+  },
+}],
+```
+
+## Test numbered sections on your own site
+
+### 1. Inspect the page on both sites
+
+Start your candidate application and open the same route on production and the candidate, for example `/pricing`. Set both browser windows to the width you plan to test. In each browser's developer console, run:
+
+```js
+Array.from(document.querySelectorAll("main > section"), (section, index) => ({
+  number: index + 1,
+  heading: section.querySelector("h1, h2, h3")?.textContent?.trim(),
+}));
+```
+
+Read the two lists side by side. If both read Hero, Features, Pricing, FAQ, the third check will compare Pricing with Pricing. If the list is empty, inspect the markup for the common parent. For example, use `.landing-content > .panel` in the console if the panels are direct children of `.landing-content`. Choose a parent that occurs once on the page.
+
+### 2. Configure one check per position
+
+In your application's root, add the following to `visualguard.config.ts`, replacing the URLs, route, selectors and count with the values you inspected. If you already have a route list, spread the generated entries into it as shown.
+
+```ts
+import { defineConfig, numberedSections } from "visualguard";
+
+export default defineConfig({
+  baseURL: {
+    production: "https://www.example.com",
+    staging: "http://localhost:3000",
+  },
+  routes: [
+    ...numberedSections("/pricing", {
+      parent: "main",
+      selector: "section",
+      count: 4,
+    }),
+  ],
+  viewports: { desktop: { width: 1280, height: 800 } },
+  ai: { provider: "none" },
+});
+```
+
+### 3. Preview, capture and open the report
+
+Use a version that exports `numberedSections`. To try the feature from its branch, follow the [local build instructions](/contributing/local-setup/#1-install-and-build-the-repository), then run these commands **from your application's root**. Set `vg` to the built CLI's absolute path.
+
+```sh
+vg="/absolute/path/to/visualguard/packages/visualguard/dist/cli.js"
+node "$vg" test --list
+node "$vg" test --no-ai
+node "$vg" report
+```
+
+With the example config, the preview should list four jobs. It plans the checks before the browser opens the page. The second command captures each pair. In the report, inspect the reference and candidate crops for Section 1 through Section 4.
+
+### 4. Verify the pairing after a redesign
+
+Shorten the hero on the candidate and rerun the capture. The first crop should show the height change. If the other sections still render identically, they should match even though they now start higher on the page.
+
+Positions count matching direct children in DOM order, including hidden matches. A missing or hidden expected target produces a capture error. Additional sections beyond `count` are outside the run. If the candidate inserts Testimonials before Pricing, the third pair may now contain different content. Use stable test IDs for sections whose order changes.
+
+In saved-baseline mode, references come from candidate captures using `selector`.
+
 ## 5. Use saved baselines or interactive states
 
 Section capture also works with `mode: "baseline"`. Create section references explicitly with `npx visualguard test --update-baselines`. Changing from a page to a section, or changing the selector, requires new matching references. Do not rename an old full-page PNG to reuse it as a section baseline.

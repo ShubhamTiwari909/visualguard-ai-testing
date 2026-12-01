@@ -164,7 +164,8 @@ export function selectFixableJobs(
 function sameRepairScope(a: JobResult, b: JobResult): boolean {
   return (
     a.route === b.route &&
-    a.capturePolicy?.screenshot.selector === b.capturePolicy?.screenshot.selector
+    a.capturePolicy?.screenshot.selector === b.capturePolicy?.screenshot.selector &&
+    a.capturePolicy?.screenshot.referenceSelector === b.capturePolicy?.screenshot.referenceSelector
   );
 }
 

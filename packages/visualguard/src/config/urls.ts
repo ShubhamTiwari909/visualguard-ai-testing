@@ -196,6 +196,7 @@ export interface ExpandedRoute {
   paths: Record<Env, string>;
   waitFor?: string;
   screenshotSelector?: string | null;
+  referenceSelector?: string;
   mask: string[];
   hide: string[];
 }
@@ -221,11 +222,14 @@ export function expandRoutes(inputs: readonly RouteInput[]): ExpandRoutesResult 
   const seen = new Set<string>();
 
   /**
-   * Add a route only when its production/staging path pair has not been seen. The separator
-   * keeps the two path values distinct in the deduplication key.
+   * Add a route only when its production/staging path pair has not been seen. Section targets are
+   * part of the identity, including an explicit page override.
    */
   const push = (route: ExpandedRoute) => {
-    const key = `${route.paths.production}\u0000${route.paths.staging}\u0000${JSON.stringify(route.screenshotSelector)}`;
+    const key = JSON.stringify([
+      route.paths,
+      { selector: route.screenshotSelector, reference: route.referenceSelector },
+    ]);
     if (seen.has(key)) return;
     seen.add(key);
     routes.push(route);
@@ -236,6 +240,7 @@ export function expandRoutes(inputs: readonly RouteInput[]): ExpandRoutesResult 
     const base = {
       waitFor: object.waitFor,
       screenshotSelector: object.screenshot?.selector,
+      referenceSelector: object.screenshot?.referenceSelector,
       mask: object.mask ?? [],
       hide: object.hide ?? [],
     };
