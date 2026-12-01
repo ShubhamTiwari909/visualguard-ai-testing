@@ -131,25 +131,64 @@ routes: [{
 }],
 ```
 
-For pages with a predictable structure but no stable IDs, generate one check per
-position in a TypeScript or JavaScript config:
+## Test numbered sections on your own site
+
+### 1. Inspect the page on both sites
+
+Start your candidate application and open the same route on production and the candidate, for example `/pricing`. Set both browser windows to the width you plan to test. In each browser's developer console, run:
+
+```js
+Array.from(document.querySelectorAll("main > section"), (section, index) => ({
+  number: index + 1,
+  heading: section.querySelector("h1, h2, h3")?.textContent?.trim(),
+}));
+```
+
+Read the two lists side by side. If both read Hero, Features, Pricing, FAQ, the third check will compare Pricing with Pricing. If the list is empty, inspect the markup for the common parent. For example, use `.landing-content > .panel` in the console if the panels are direct children of `.landing-content`. Choose a parent that occurs once on the page.
+
+### 2. Configure one check per position
+
+In your application's root, add the following to `visualguard.config.ts`, replacing the URLs, route, selectors and count with the values you inspected. If you already have a route list, spread the generated entries into it as shown.
 
 ```ts
 import { defineConfig, numberedSections } from "visualguard";
 
 export default defineConfig({
-  baseURL: { production: "https://shop.example.com", staging: "http://localhost:3000" },
-  routes: numberedSections("/plans", { parent: "main", selector: "section", count: 4 }),
+  baseURL: {
+    production: "https://www.example.com",
+    staging: "http://localhost:3000",
+  },
+  routes: [
+    ...numberedSections("/pricing", {
+      parent: "main",
+      selector: "section",
+      count: 4,
+    }),
+  ],
+  viewports: { desktop: { width: 1280, height: 800 } },
+  ai: { provider: "none" },
 });
 ```
 
-Choose one parent and specify the expected number of matching direct children.
-Each side counts matching siblings independently in DOM order, including hidden
-matches. Unrelated siblings do not count. A shorter first section does not shift
-the second section's screenshot. Inserting or reordering a matching sibling changes
-the pairing. Missing or hidden expected sections produce capture errors, and extra
-sections after the configured count are outside the checks. Spread the returned
-routes into a route list to combine numbered comparisons with named or full-page checks.
+### 3. Preview, capture and open the report
+
+Use a version that exports `numberedSections`. To try the feature from its branch, follow the [local build instructions](/contributing/local-setup/#1-install-and-build-the-repository), then run these commands **from your application's root**. Set `vg` to the built CLI's absolute path.
+
+```sh
+vg="/absolute/path/to/visualguard/packages/visualguard/dist/cli.js"
+node "$vg" test --list
+node "$vg" test --no-ai
+node "$vg" report
+```
+
+With the example config, the preview should list four jobs. It plans the checks before the browser opens the page. The second command captures each pair. In the report, inspect the reference and candidate crops for Section 1 through Section 4.
+
+### 4. Verify the pairing after a redesign
+
+Shorten the hero on the candidate and rerun the capture. The first crop should show the height change. If the other sections still render identically, they should match even though they now start higher on the page.
+
+Positions count matching direct children in DOM order, including hidden matches. A missing or hidden expected target produces a capture error. Additional sections beyond `count` are outside the run. If the candidate inserts Testimonials before Pricing, the third pair may now contain different content. Use stable test IDs for sections whose order changes.
+
 In saved-baseline mode, references come from candidate captures using `selector`.
 
 ## 5. Use saved baselines or interactive states
