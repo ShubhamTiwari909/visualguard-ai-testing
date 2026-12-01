@@ -63,7 +63,10 @@ export function sourceRevision(cwd: string): string | undefined {
  */
 export function capturePolicy(
   config: ResolvedConfig,
-  job: Pick<JobSpec, "viewport" | "waitFor" | "mask" | "hide" | "screenshotSelector" | "referenceSelector">,
+  job: Pick<
+    JobSpec,
+    "viewport" | "waitFor" | "mask" | "hide" | "screenshotSelector" | "referenceSelector"
+  >,
 ) {
   const { selector: _globalSelector, ...screenshot } = config.screenshot;
   const selector = screenshotSelector(config, job);
@@ -71,7 +74,11 @@ export function capturePolicy(
     browser: config.browser,
     viewport: config.viewports[job.viewport]!,
     stabilize: config.stabilize,
-    screenshot: { ...screenshot, ...(selector ? { selector } : {}), ...(job.referenceSelector ? { referenceSelector: job.referenceSelector } : {}) },
+    screenshot: {
+      ...screenshot,
+      ...(selector ? { selector } : {}),
+      ...(job.referenceSelector ? { referenceSelector: job.referenceSelector } : {}),
+    },
     checks: config.checks,
     diff: config.diff,
     waitFor: job.waitFor,
@@ -89,7 +96,10 @@ export type CapturePolicy = ReturnType<typeof capturePolicy>;
  */
 export function renderingIdentity(
   config: ResolvedConfig,
-  job: Pick<JobSpec, "viewport" | "waitFor" | "mask" | "hide" | "screenshotSelector" | "referenceSelector">,
+  job: Pick<
+    JobSpec,
+    "viewport" | "waitFor" | "mask" | "hide" | "screenshotSelector" | "referenceSelector"
+  >,
   project?: string,
 ) {
   const { diff: _diff, ...policy } = capturePolicy(config, job);

@@ -103,13 +103,21 @@ describe("real browser section capture", () => {
     const jobs = buildJobs(settings, expandRoutes(routes).routes);
     expect(new Set(jobs.map((item) => item.id)).size).toBe(4);
     for (const [index, env, width] of [
-      [0, "production", 100], [0, "staging", 100], [2, "production", 240], [3, "staging", 100],
+      [0, "production", 100],
+      [0, "staging", 100],
+      [2, "production", 240],
+      [3, "staging", 100],
     ] as const) {
       const shot = await capturePage({
-        browser, config: settings, job: jobs[index]!, env,
+        browser,
+        config: settings,
+        job: jobs[index]!,
+        env,
         afterScreenshot: async (page, target) => {
           const dom = await captureDomSnapshot(page, 4000, target);
-          if (index === 0) expect(dom.nodes[0]!.tag).toBe(env === "production" ? "button" : "aside");
+          if (index === 0) {
+            expect(dom.nodes[0]!.tag).toBe(env === "production" ? "button" : "aside");
+          }
         },
       });
       expect(shot.size.width).toBe(width);
