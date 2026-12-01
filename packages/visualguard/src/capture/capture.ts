@@ -190,9 +190,10 @@ async function captureOnce(
     }
   }
 
-  const captureJob = env === "production" && job.referenceSelector
-    ? { ...job, screenshotSelector: job.referenceSelector }
-    : job;
+  const captureJob =
+    env === "production" && job.referenceSelector
+      ? { ...job, screenshotSelector: job.referenceSelector }
+      : job;
   const shot = await stabilizeAndShoot(page, {
     config,
     job: captureJob,

@@ -226,7 +226,10 @@ export function expandRoutes(inputs: readonly RouteInput[]): ExpandRoutesResult 
    * part of the identity, including an explicit page override.
    */
   const push = (route: ExpandedRoute) => {
-    const key = JSON.stringify([route.paths, { selector: route.screenshotSelector, reference: route.referenceSelector }]);
+    const key = JSON.stringify([
+      route.paths,
+      { selector: route.screenshotSelector, reference: route.referenceSelector },
+    ]);
     if (seen.has(key)) return;
     seen.add(key);
     routes.push(route);
