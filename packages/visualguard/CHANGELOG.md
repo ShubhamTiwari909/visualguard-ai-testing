@@ -1,5 +1,11 @@
 # visualguard
 
+## 3.7.0
+
+### Minor Changes
+
+- e22e59a: Compare sections with different test IDs using the route-level `screenshot.referenceSelector` option. Use `numberedSections` to compare matching siblings by position, with a separate diff for each section.
+
 ## 3.6.1
 
 ### Patch Changes
