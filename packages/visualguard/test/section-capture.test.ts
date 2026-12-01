@@ -8,6 +8,7 @@ import { capturePage } from "../src/capture/capture.js";
 import { captureDomSnapshot, type DomSnapshot } from "../src/capture/dom-snapshot.js";
 import { parseConfig } from "../src/config/load.js";
 import { expandRoutes } from "../src/config/urls.js";
+import { numberedSections } from "../src/config/sections.js";
 import { buildJobs } from "../src/core/jobs.js";
 import { fingerprint, renderingIdentity } from "../src/core/provenance.js";
 import { createRun } from "../src/core/run.js";
@@ -26,7 +27,7 @@ const server = createServer((request, response) => {
   response
     .writeHead(200, { "content-type": "text/html" })
     .end(
-      `<!doctype html><style>body{margin:0}header{height:${scenario === "offset" && staging ? 900 : 600}px;background:${staging ? "pink" : "yellow"}}main{margin-left:80px}</style><header>Outside section</header><main style="${scenario === "ancestor-transparent" ? "opacity:0" : ""}">${scenario === "missing" || scenario === "delayed" ? "" : section}${scenario === "duplicate" ? section : ""}<aside data-visualguard="summary" style="height:80px;width:100px;background:green">Summary</aside></main>${scenario === "delayed" ? `<template id="delayed-section">${section}</template><script>setTimeout(()=>document.querySelector('main').prepend(document.querySelector('#delayed-section').content.cloneNode(true)),100)</script>` : ""}`,
+      `<!doctype html><style>body{margin:0}header{height:${scenario === "offset" && staging ? 900 : 600}px;background:${staging ? "pink" : "yellow"}}main{margin-left:80px}</style><header>Outside section</header><main style="${scenario === "ancestor-transparent" ? "opacity:0" : ""}">${scenario === "missing" || scenario === "delayed" ? "" : section}${scenario === "duplicate" ? section : ""}<aside data-testid="summary" data-visualguard="summary" style="height:80px;width:100px;background:green">Summary</aside></main>${scenario === "delayed" ? `<template id="delayed-section">${section}</template><script>setTimeout(()=>document.querySelector('main').prepend(document.querySelector('#delayed-section').content.cloneNode(true)),100)</script>` : ""}`,
     );
 });
 
@@ -89,6 +90,33 @@ describe("section configuration and identity", () => {
 });
 
 describe("real browser section capture", () => {
+  it("pairs distinct test IDs on one URL and captures numbered siblings", async () => {
+    const settings = config();
+    settings.baseURL.production = settings.baseURL.staging;
+    const button = '[data-testid="pay"]';
+    const summary = '[data-testid="summary"]';
+    const routes = [
+      { path: "/", screenshot: { referenceSelector: button, selector: summary } },
+      { path: "/", screenshot: { referenceSelector: summary, selector: summary } },
+      ...numberedSections("/", { parent: "main", selector: "section, aside", count: 2 }),
+    ];
+    const jobs = buildJobs(settings, expandRoutes(routes).routes);
+    expect(new Set(jobs.map((item) => item.id)).size).toBe(4);
+    for (const [index, env, width] of [
+      [0, "production", 100], [0, "staging", 100], [2, "production", 240], [3, "staging", 100],
+    ] as const) {
+      const shot = await capturePage({
+        browser, config: settings, job: jobs[index]!, env,
+        afterScreenshot: async (page, target) => {
+          const dom = await captureDomSnapshot(page, 4000, target);
+          if (index === 0) expect(dom.nodes[0]!.tag).toBe(env === "production" ? "button" : "aside");
+        },
+      });
+      expect(shot.size.width).toBe(width);
+      if (index === 0) expect(shot.size.height).toBe(env === "production" ? 40 : 80);
+    }
+  });
+
   it("captures only the section, with scoped DOM coordinates even below the fold", async () => {
     const settings = config();
     let dom: DomSnapshot | undefined;

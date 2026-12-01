@@ -68,6 +68,7 @@ export interface JobSpec {
   waitFor?: string;
   /** Route/check section override; null explicitly captures the page. */
   screenshotSelector?: string | null;
+  referenceSelector?: string;
   mask: string[];
   hide: string[];
 }

@@ -78,7 +78,10 @@ export const routeObjectSchema = z.object({
   mask: selectorListSchema.optional(),
   hide: selectorListSchema.optional(),
   /** Override the global section selector; null restores page capture. */
-  screenshot: z.object({ selector: screenshotSelectorSchema.nullable() }).optional(),
+  screenshot: z.union([
+    z.object({ selector: screenshotSelectorSchema, referenceSelector: screenshotSelectorSchema.optional() }),
+    z.object({ selector: z.null(), referenceSelector: z.never().optional() }),
+  ]).optional(),
 });
 
 export const routeInputSchema = z.union([routePathSchema, routeObjectSchema]);

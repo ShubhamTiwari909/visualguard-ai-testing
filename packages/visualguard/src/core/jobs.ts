@@ -38,7 +38,7 @@ export function buildJobs(config: ResolvedConfig, routes: readonly ExpandedRoute
   for (const route of routes) {
     let slug = routeSlug(route.route);
     const selector = screenshotSelector(config, route);
-    if (selector) slug += `--section-${shortHash(selector, 12)}`;
+    if (selector) slug += `--section-${shortHash(route.referenceSelector ? JSON.stringify([route.referenceSelector, selector]) : selector, 12)}`;
     if ([...usedIds].some((id) => id.startsWith(`${slug}__`))) slug += `-${shortHash(route.route)}`;
 
     for (const viewport of Object.keys(config.viewports)) {
@@ -58,6 +58,7 @@ export function buildJobs(config: ResolvedConfig, routes: readonly ExpandedRoute
         urls,
         waitFor: route.waitFor,
         screenshotSelector: route.screenshotSelector,
+        referenceSelector: route.referenceSelector,
         mask: route.mask,
         hide: route.hide,
       });

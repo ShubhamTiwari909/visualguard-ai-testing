@@ -661,6 +661,7 @@ export class Run extends RunEmitter {
     capture: CaptureResult,
     job: Pick<JobSpec, "viewport"> & {
       screenshotSelector?: string | null;
+      referenceSelector?: string;
       waitFor?: string;
       mask?: string[];
       hide?: string[];
@@ -674,6 +675,7 @@ export class Run extends RunEmitter {
       baselinePath,
       renderingIdentity(this.config, {
         viewport: job.viewport,
+        referenceSelector: job.referenceSelector ?? job.capturePolicy?.screenshot.referenceSelector,
         screenshotSelector:
           job.screenshotSelector !== undefined
             ? job.screenshotSelector

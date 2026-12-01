@@ -114,6 +114,44 @@ Each section has its own job, screenshots, comparison, and baseline. `selector: 
 
 Use `--only /checkout` to filter existing route entries while preserving their section settings. `--route /checkout` replaces the configured route entries, so per-route selectors are lost and only the global selector can apply. Do not expect either flag to discover every marked section automatically.
 
+## Pair different test IDs or compare numbered sections
+
+Prefer stable test IDs when a redesign moves or inserts sections. For example, this route
+compares the old pricing panel with its replacement. To compare two elements on the
+same live page, set both base URLs to that site's origin and use two-URL comparison mode.
+
+```ts
+routes: [{
+  path: "/plans",
+  name: "Pricing",
+  screenshot: {
+    referenceSelector: '[data-testid="old-pricing"]', // production
+    selector: '[data-testid="pricing-v2"]',          // staging
+  },
+}],
+```
+
+For pages with a predictable structure but no stable IDs, generate one check per
+position in a TypeScript or JavaScript config:
+
+```ts
+import { defineConfig, numberedSections } from "visualguard";
+
+export default defineConfig({
+  baseURL: { production: "https://shop.example.com", staging: "http://localhost:3000" },
+  routes: numberedSections("/plans", { parent: "main", selector: "section", count: 4 }),
+});
+```
+
+Choose one parent and specify the expected number of matching direct children.
+Each side counts matching siblings independently in DOM order, including hidden
+matches. Unrelated siblings do not count. A shorter first section does not shift
+the second section's screenshot. Inserting or reordering a matching sibling changes
+the pairing. Missing or hidden expected sections produce capture errors, and extra
+sections after the configured count are outside the checks. Spread the returned
+routes into a route list to combine numbered comparisons with named or full-page checks.
+In saved-baseline mode, references come from candidate captures using `selector`.
+
 ## 5. Use saved baselines or interactive states
 
 Section capture also works with `mode: "baseline"`. Create section references explicitly with `npx visualguard test --update-baselines`. Changing from a page to a section, or changing the selector, requires new matching references. Do not rename an old full-page PNG to reuse it as a section baseline.

@@ -19,6 +19,7 @@ export {
 } from "./sdk.js";
 
 // Configuration
+export { numberedSections } from "./config/sections.js";
 export { defineConfig, loadConfig, loadEnvFiles, parseConfig } from "./config/load.js";
 export { resolveConfig, type ConfigOverrides, type ResolvedConfig } from "./config/resolve.js";
 export { joinURL, expandRoutes, routeSlug } from "./config/urls.js";
