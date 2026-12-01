@@ -55,9 +55,9 @@ const DEFAULT_DISCOVERY: RouteDiscovery = {
 export async function discoverRoutes(
   config: Pick<ResolvedConfig, "cwd" | "baseURL" | "environments">,
   discovery: RouteDiscovery,
+  env: "production" | "staging" = config.baseURL.production ? "production" : "staging",
 ): Promise<DiscoveryResult> {
-  const baseURL = config.baseURL.production ?? config.baseURL.staging;
-  const env = config.baseURL.production ? "production" : "staging";
+  const baseURL = config.baseURL[env];
   const headers = Object.fromEntries(
     Object.entries(config.environments[env]?.headers ?? {}).filter(([, value]) => value !== ""),
   );
@@ -123,6 +123,11 @@ export async function resolveRoutes(
     limit: options.discoveryLimit ?? DEFAULT_DISCOVERY.limit,
   };
   const found = await discoverRoutes(config, discovery);
+  if (config.autoSections && config.baseURL.production && config.baseURL.staging) {
+    const candidate = await discoverRoutes(config, discovery, "staging");
+    found.paths = [...new Set([...found.paths, ...candidate.paths])];
+    found.sources = [...new Set([...found.sources, ...candidate.sources])];
+  }
   const inputs: RouteInput[] = [...found.paths, ...(discovery.extra ?? [])];
 
   if (inputs.length === 0) {

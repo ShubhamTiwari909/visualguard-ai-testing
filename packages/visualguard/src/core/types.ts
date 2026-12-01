@@ -69,6 +69,7 @@ export interface JobSpec {
   /** Route/check section override; null explicitly captures the page. */
   screenshotSelector?: string | null;
   referenceSelector?: string;
+  sectionChange?: "added" | "removed";
   mask: string[];
   hide: string[];
 }
@@ -347,6 +348,7 @@ export interface Finding {
  * reflect which steps actually produced evidence.
  */
 export interface JobResult {
+  sectionChange?: "added" | "removed";
   /**
    * Capture settings retained for faithful repair replay; credentials and hooks stay in config.
    */

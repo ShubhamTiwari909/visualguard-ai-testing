@@ -346,7 +346,9 @@ export function App({ data }: { data: ReportData }) {
                     <StatusIcon status={job.status} className="mt-0.5 size-4" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <span className="truncate font-mono text-sm">{job.route}</span>
+                        <span className="truncate font-mono text-sm">
+                          {job.capturePolicy?.screenshot.selector ? job.name : job.route}
+                        </span>
                         <span className="ml-auto shrink-0 text-[11px] text-slate-600 dark:text-slate-300">
                           {job.viewport}
                         </span>

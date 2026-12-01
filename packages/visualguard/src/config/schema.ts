@@ -237,6 +237,8 @@ export const configSchema = z.object({
     })
     .prefault({}),
 
+  autoSections: z.union([z.boolean(), z.object({ selector: screenshotSelectorSchema })]).optional(),
+
   routes: z.union([z.array(routeInputSchema), routeDiscoverySchema]).optional(),
 
   viewports: z
