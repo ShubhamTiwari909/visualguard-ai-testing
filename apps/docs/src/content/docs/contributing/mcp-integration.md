@@ -1,6 +1,6 @@
 ---
-title: "AI agent integration plan"
-description: "Planned MCP support for Claude Code, Codex, and Gemini CLI, including scope, phases, and the distinction between a proposal and a working integration."
+title: "Ask an AI about VisualGuard"
+description: "Connect an MCP client to the VisualGuard documentation and explore the proposed comparison tools."
 audience: "contributor"
 docType: "reference"
 channel: "source"
@@ -15,7 +15,28 @@ sourcePaths:
 sidebar: { "order": 8 }
 ---
 
-VisualGuard's proposed MCP server would let an AI agent run configured comparisons and inspect the results through a common interface. This is a planning page: there is no VisualGuard MCP command, published MCP package, hosted endpoint, or registered connector yet.
+The documentation MCP server gives a connected assistant two tools. `search_docs` finds relevant guides and `read_doc` returns their text and public URLs. Try asking “How do I compare sections by test ID? Show me the configuration and cite the guide.”
+
+## Connect a client
+
+For a client with local stdio support, install the workspace dependencies with `pnpm install --frozen-lockfile` at the repository root. Use this client configuration, replacing the path with your checkout:
+
+```json
+{
+  "mcpServers": {
+    "visualguard": {
+      "command": "node",
+      "args": ["/absolute/path/to/visualguard/apps/docs/mcp/stdio.mjs"]
+    }
+  }
+}
+```
+
+For a remote client, deploy this revision with `apps/docs` as the Vercel project root and configure a Streamable HTTP connection to `https://visualguard-ai-testing.vercel.app/api/mcp` (or your own deployment's corresponding URL). Set `DOCS_PUBLIC_URL` to your public documentation base URL, including a trailing slash, if hosting another copy. The index comes from the Markdown guides in the deployed revision. Local stdio uses the guides in the checkout.
+
+## Proposed comparison tools
+
+The remaining plan covers executing visual comparisons and inspecting private run results. These capabilities are still proposed.
 
 ## Why MCP
 
@@ -34,7 +55,7 @@ The proposed first release uses a local server launched by the client. Hosted St
 
 Step 1 works today from source containing section capture. The MCP connection in steps 2–6 remains proposed. Until it ships, use the [CLI workflow](/guides/section-capture/#3-run-and-verify) or [programmatic API](/guides/programmatic-api/).
 
-## Proposed first tools
+## Proposed run tools
 
 | Capability                       | Purpose                                                                                 |
 | -------------------------------- | --------------------------------------------------------------------------------------- |
