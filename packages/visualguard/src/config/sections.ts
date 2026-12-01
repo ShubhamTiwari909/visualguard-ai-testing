@@ -5,7 +5,9 @@ export function numberedSections(
   path: string,
   { parent, selector, count }: { parent: string; selector: string; count: number },
 ): RouteObject[] {
-  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Expected a positive section count");
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new Error("Expected a positive section count");
+  }
   if (!parent.trim() || !selector.trim()) throw new Error("Expected a parent and section selector");
   return Array.from({ length: count }, (_, index) => ({
     path,
