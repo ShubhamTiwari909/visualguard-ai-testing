@@ -54,8 +54,8 @@ Starting the dashboard does not start the demo sites and does not take screensho
 Clone the repository, install dependencies and the Chromium browser, and build the CLI with its report and dashboard assets.
 
 ```bash
-git clone https://github.com/ShubhamTiwari909/visualguard-ai-testing.git visualguard
-cd visualguard
+git clone https://github.com/Adaptavant/branding-experiments.git
+cd branding-experiments/visualguard-ai-testing
 corepack enable
 corepack prepare pnpm@9.0.0 --activate
 pnpm install --frozen-lockfile

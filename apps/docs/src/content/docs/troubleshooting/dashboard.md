@@ -291,7 +291,7 @@ This applies to the built-in runner only.
 Check these on the real deployment: `/api/health`, sign-in, that each role only sees its projects, a small and a large run, images still loading after a redeploy, and a restore into a separate test environment. If you use GitHub checks, test signed webhooks and scheduled reconciliation too. Keep preview hosts and their databases separate from production.
 
 :::note
-The database and cloud steps in this section were checked against the source code. They were not validated on live cloud deployments for this documentation update. The [3.1.0 validation record](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/RELEASE-3.1.0-VALIDATION.md) describes its own tested release only.
+The database and cloud steps in this section were checked against the source code. They were not validated on live cloud deployments for this documentation update. The [3.1.0 validation record](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/RELEASE-3.1.0-VALIDATION.md) describes its own tested release only.
 :::
 
 ## Next steps

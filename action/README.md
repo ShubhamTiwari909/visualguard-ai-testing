@@ -3,7 +3,7 @@
 Runs `visualguard test`, uploads the report as an artifact, posts (or updates) one comment on the
 pull request, writes the job summary, and fails the job on regressions.
 
-Your workflow installs dependencies first (VisualGuard and Playwright are dev dependencies of
+Copy [`action.yml`](action.yml) into your project as `.github/actions/visualguard/action.yml` and commit it. Your workflow installs dependencies first (VisualGuard and Playwright are dev dependencies of
 your project):
 
 ```yaml
@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+      - uses: ./.github/actions/visualguard
         with:
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }} # optional
           # staging-url: ${{ vars.STAGING_URL }}

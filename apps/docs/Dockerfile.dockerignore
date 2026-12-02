@@ -2,6 +2,8 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!action/
+!action/action.yml
 !apps/
 !apps/docs/
 !apps/docs/astro.config.mjs

@@ -17,15 +17,15 @@ The source comments describe what a function receives, what it produces, why it 
 
 For a first read, follow a configured comparison:
 
-1. [CLI entry](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/cli/main.ts) receives terminal arguments.
-2. [Program registration](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/cli/program.ts) connects command names to handlers.
-3. [Test command](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/cli/commands/test.ts) loads configuration and starts a run.
-4. [Run orchestration](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/core/run.ts) plans jobs and coordinates resources.
-5. [Capture](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/capture/capture.ts) loads pages and gathers screenshots and health evidence.
-6. [Diff computation](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/diff/compute.ts) measures changed pixels and writes crops.
-7. [Comparison policy](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/core/comparison.ts) combines visual and independent checks.
-8. [AI analysis](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/ai/analyze-job.ts), when enabled, interprets saved evidence within its policy and budget.
-9. [Report rendering](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/reporters/html.ts) embeds the manifest for the [browser UI](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/report-app/src/main.tsx).
+1. [CLI entry](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/cli/main.ts) receives terminal arguments.
+2. [Program registration](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/cli/program.ts) connects command names to handlers.
+3. [Test command](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/cli/commands/test.ts) loads configuration and starts a run.
+4. [Run orchestration](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/core/run.ts) plans jobs and coordinates resources.
+5. [Capture](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/capture/capture.ts) loads pages and gathers screenshots and health evidence.
+6. [Diff computation](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/diff/compute.ts) measures changed pixels and writes crops.
+7. [Comparison policy](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/core/comparison.ts) combines visual and independent checks.
+8. [AI analysis](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/ai/analyze-job.ts), when enabled, interprets saved evidence within its policy and budget.
+9. [Report rendering](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/reporters/html.ts) embeds the manifest for the [browser UI](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/report-app/src/main.tsx).
 
 A **job** is one route at one viewport. A **run** contains many jobs. A **manifest** is the saved JSON record of the run, including results and references to artifacts. An **artifact** is a saved screenshot, DOM snapshot, crop, report or other evidence file.
 
@@ -56,7 +56,7 @@ interface Size {
 type Env = "production" | "staging";
 ```
 
-The `|` here means either permitted string. In [core/types.ts](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/core/types.ts), checking a delta's `kind` tells TypeScript whether its values are text, styles, boxes or element-presence evidence. This is called a **discriminated union**.
+The `|` here means either permitted string. In [core/types.ts](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/core/types.ts), checking a delta's `kind` tells TypeScript whether its values are text, styles, boxes or element-presence evidence. This is called a **discriminated union**.
 
 JSX is the markup-like syntax returned by React components. A component is a function whose return value describes UI elements. Expressions inside `{ ... }` supply JavaScript values to that markup.
 
@@ -68,7 +68,7 @@ Internal Node TypeScript imports commonly end in `.js`. They describe the filena
 
 `import type` and `export type` describe compile-time relationships and are removed from the JavaScript output. The generated architecture index labels type relationships separately from executable dependencies.
 
-The public library entry, [src/index.ts](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/index.ts), gathers selected exports. Importing it does not start a comparison. The caller creates a run and calls `.start()`. The CLI entry parses terminal arguments. The Playwright entry extends test fixtures. The worker entry listens for diff tasks. The report entry mounts React in the browser.
+The public library entry, [src/index.ts](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/index.ts), gathers selected exports. Importing it does not start a comparison. The caller creates a run and calls `.start()`. The CLI entry parses terminal arguments. The Playwright entry extends test fixtures. The worker entry listens for diff tasks. The report entry mounts React in the browser.
 
 ## Function declarations, arrow functions and callbacks
 
@@ -101,9 +101,9 @@ const second = await capturePage(stagingRequest);
 
 These operations start sequentially. In contrast, `Promise.all([operationA(), operationB()])` starts both calls before awaiting their results. Use concurrency only when the operations and resource limits permit it.
 
-`Promise.race` settles with whichever input settles first. [withTimeout](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/core/util.ts) races work against a fallback timer. It clears the timer afterward, but it does **not** cancel the underlying operation. An early rejection from the original work still propagates.
+`Promise.race` settles with whichever input settles first. [withTimeout](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/core/util.ts) races work against a fallback timer. It clears the timer afterward, but it does **not** cancel the underlying operation. An early rejection from the original work still propagates.
 
-`AbortSignal` communicates cancellation. Combining a caller signal with a timeout means either condition can stop cooperative work. The [AI budget](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/ai/budget.ts) also limits generation attempts, network attempts and tokens. A transport retry and a new schema-repair generation are different kinds of work and have separate counters.
+`AbortSignal` communicates cancellation. Combining a caller signal with a timeout means either condition can stop cooperative work. The [AI budget](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/ai/budget.ts) also limits generation attempts, network attempts and tokens. A transport retry and a new schema-repair generation are different kinds of work and have separate counters.
 
 ## Errors and cleanup
 
@@ -111,7 +111,7 @@ These operations start sequentially. In contrast, `Promise.all([operationA(), op
 
 VisualGuard uses `finally` for context/server cleanup and transactional repair handling. Read cleanup carefully when following a function that owns a browser, child process or temporary worktree.
 
-Caught values are often typed `unknown` because JavaScript can throw any value. [errorMessage](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/core/errors.ts) checks whether it received an Error before reading `.message`.
+Caught values are often typed `unknown` because JavaScript can throw any value. [errorMessage](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/core/errors.ts) checks whether it received an Error before reading `.message`.
 
 Not every catch means the whole job should fail. Missing optional DOM evidence can weaken an explanation while leaving a screenshot usable. A failed source restoration must be reported because it affects the developer's files. Comments explain these distinctions at the relevant boundaries.
 
@@ -149,7 +149,7 @@ A `Set` stores unique values and supports `has`, `add` and `delete`. A `Map` sto
 
 Node can read files, start processes and run Git. The browser can read `document`, page geometry, computed styles and `window`.
 
-`page.evaluate(callback, argument)` sends a function to the browser. Its callback cannot access surrounding Node variables or imports unless the needed data is passed explicitly. The [DOM collector](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/capture/dom-snapshot.ts) therefore contains its browser helpers inside one self-contained function.
+`page.evaluate(callback, argument)` sends a function to the browser. Its callback cannot access surrounding Node variables or imports unless the needed data is passed explicitly. The [DOM collector](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/capture/dom-snapshot.ts) therefore contains its browser helpers inside one self-contained function.
 
 `addInitScript` installs browser code before page scripts execute. Performance instrumentation uses it before installing Playwright's fake clock. Playwright event handlers such as `page.on("console", ...)` run on the Node side and receive events from the browser.
 
@@ -176,11 +176,11 @@ A captured DOM snapshot is a flat node array. Short fields reduce saved JSON siz
 | `cls` | Captured class-list text, useful for locating source.               |
 | `box` | Page rectangle tuple.                                               |
 
-[DomIndex](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/mapping/dom.ts) provides readable accessors around that compact representation. [Tree matching](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/mapping/match.ts) pairs unique keys and aligns children in order, so inserting an element does not make every subsequent sibling look unrelated.
+[DomIndex](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/mapping/dom.ts) provides readable accessors around that compact representation. [Tree matching](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/mapping/match.ts) pairs unique keys and aligns children in order, so inserting an element does not make every subsequent sibling look unrelated.
 
 ## Following a repair safely through the code
 
-Read [fixer/fix.ts](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/fixer/fix.ts) together with [edits.ts](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/fixer/edits.ts) and [verify.ts](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/src/fixer/verify.ts).
+Read [fixer/fix.ts](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/fixer/fix.ts) together with [edits.ts](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/fixer/edits.ts) and [verify.ts](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/src/fixer/verify.ts).
 
 A proposal contains literal search/replace edits and original source snapshots. Validation checks allowed paths and match uniqueness. Preview calculates a diff in memory. Application checks that files still match the expected source, writes edits and retains originals. Verification runs configured commands and captures the local page again against reference evidence. Failed or cancelled verification restores the original files.
 

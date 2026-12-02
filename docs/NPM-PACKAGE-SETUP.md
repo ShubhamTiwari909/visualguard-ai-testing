@@ -384,13 +384,13 @@ You should see `.github/workflows/visualguard.yml`. Commit it.
 To write the workflow yourself, add this step after checkout, Node setup and `npm ci`. Give the job `contents: read` and `pull-requests: write` permissions:
 
 ```yaml
-- uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+- uses: ./.github/actions/visualguard
   with:
     gemini-api-key: ${{ secrets.GEMINI_API_KEY }} # optional
     # staging-url: ${{ vars.STAGING_URL }}
 ```
 
-The Action installs the browser, runs the test, uploads the report, comments and fails on regressions. A key alone does not turn AI on: also set `ai.provider` in config or pass `args: --provider gemini`. Pin the Action to a release tag. All inputs are in [GitHub Actions](../apps/docs/src/content/docs/ci/github-actions.md).
+The Action installs the browser, runs the test, uploads the report, comments and fails on regressions. A key alone does not turn AI on: also set `ai.provider` in config or pass `args: --provider gemini`. Copy [`action.yml`](../action/action.yml) into your project as `.github/actions/visualguard/action.yml` and commit it before running the workflow. All inputs are in [GitHub Actions](../apps/docs/src/content/docs/ci/github-actions.md).
 
 ### Pull request comment
 

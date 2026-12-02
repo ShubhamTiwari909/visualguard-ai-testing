@@ -6,11 +6,10 @@ on:
       site_url:
         description: Canonical origin (no project path)
         required: true
-        default: https://shubhamtiwari909.github.io
       base_path:
         description: Project path, or / for a dedicated domain
         required: true
-        default: /visualguard-ai-testing
+        default: /
 
 permissions:
   contents: read

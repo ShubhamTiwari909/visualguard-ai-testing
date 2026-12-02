@@ -44,8 +44,8 @@ jobs:
   documentation:
     runs-on: ubuntu-latest
     env:
-      DOCS_BASE_PATH: /visualguard-ai-testing
-      DOCS_SITE_URL: https://shubhamtiwari909.github.io
+      DOCS_BASE_PATH: /preview
+      DOCS_SITE_URL: https://docs.example.com
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

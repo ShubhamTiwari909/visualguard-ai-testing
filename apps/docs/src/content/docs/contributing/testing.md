@@ -174,7 +174,7 @@ pnpm docs:check-links
 
 ## Evaluate classification quality
 
-The evaluation runner measures how well VisualGuard classifies visual differences. Each route in [`evals/labels.json`](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/evals/labels.json) is a page in [`fixtures/site`](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/fixtures/site) with a production and a staging variant. The label is what a human reviewer would call the difference:
+The evaluation runner measures how well VisualGuard classifies visual differences. Each route in [`evals/labels.json`](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/evals/labels.json) is a page in [`fixtures/site`](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/fixtures/site) with a production and a staging variant. The label is what a human reviewer would call the difference:
 
 | Label         | Meaning                                                          |
 | ------------- | ---------------------------------------------------------------- |

@@ -7,7 +7,7 @@ import { navigation } from "./src/data/navigation.mjs";
 import { remarkDocsLinks } from "./src/lib/remark-docs-links.mjs";
 
 const base = process.env.DOCS_BASE_PATH || "/";
-const site = (process.env.DOCS_SITE_URL ?? "https://shubhamtiwari909.github.io") || undefined;
+const site = process.env.DOCS_SITE_URL || undefined;
 const production = process.env.DOCS_PRODUCTION === "true";
 
 export default defineConfig({
@@ -24,12 +24,12 @@ export default defineConfig({
       social: [
         {
           icon: "github",
-          label: "GitHub",
-          href: "https://github.com/ShubhamTiwari909/visualguard-ai-testing",
+          label: "VisualGuard package on GitHub",
+          href: "https://github.com/Adaptavant/branding-experiments/pkgs/npm/visualguard",
         },
       ],
       editLink: {
-        baseUrl: "https://github.com/ShubhamTiwari909/visualguard-ai-testing/edit/main/apps/docs/",
+        baseUrl: "https://github.com/Adaptavant/branding-experiments/edit/main/visualguard-ai-testing/apps/docs/",
       },
       customCss: ["./src/styles/global.css"],
       components: { PageTitle: "./src/components/PageTitle.astro" },

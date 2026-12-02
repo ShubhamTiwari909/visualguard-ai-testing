@@ -1,15 +1,15 @@
 # VisualGuard
 
-[![npm version](https://img.shields.io/npm/v/visualguard)](https://www.npmjs.com/package/visualguard) [![CI](https://github.com/ShubhamTiwari909/visualguard-ai-testing/actions/workflows/ci.yml/badge.svg)](https://github.com/ShubhamTiwari909/visualguard-ai-testing/actions/workflows/ci.yml) [![license](https://img.shields.io/npm/l/visualguard)](LICENSE) [![node](https://img.shields.io/node/v/visualguard)](https://nodejs.org) [![downloads](https://img.shields.io/npm/dm/visualguard)](https://www.npmjs.com/package/visualguard)
+[![npm version](https://img.shields.io/npm/v/visualguard)](https://github.com/Adaptavant/branding-experiments/pkgs/npm/visualguard) [![license](https://img.shields.io/npm/l/visualguard)](LICENSE) [![node](https://img.shields.io/node/v/visualguard)](https://nodejs.org) [![downloads](https://img.shields.io/npm/dm/visualguard)](https://www.npmjs.com/package/visualguard)
 
 Visual regression testing for websites, as a CLI. VisualGuard captures the same pages on production
 and staging with Playwright, diffs them pixel by pixel, and tells you what changed and where.
 
-![VisualGuard run in the terminal, then the HTML report: a regression, a colour change with ignored dynamic content, and an explained alignment change](https://raw.githubusercontent.com/ShubhamTiwari909/visualguard-ai-testing/main/docs/assets/demo.gif)
+![VisualGuard run in the terminal, then the HTML report: a regression, a colour change with ignored dynamic content, and an explained alignment change](https://github.com/Adaptavant/branding-experiments/raw/refs/heads/main/visualguard-ai-testing/docs/assets/demo.gif)
 
-New here? Read the [complete npm setup guide](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/NPM-PACKAGE-SETUP.md).
+New here? Read the [complete npm setup guide](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/NPM-PACKAGE-SETUP.md).
 
-For Node.js scripts and CI, use the [SDK guide](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/SDK-GUIDE.md): `runVisualGuard` returns structured results, HTML/JUnit paths and a policy verdict without setting your process exit status.
+For Node.js scripts and CI, use the [SDK guide](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/SDK-GUIDE.md): `runVisualGuard` returns structured results, HTML/JUnit paths and a policy verdict without setting your process exit status.
 
 ```bash
 npm install -D visualguard playwright
@@ -31,12 +31,12 @@ npx visualguard test
 
 The package also provides a standalone dashboard with local SQLite or PostgreSQL/MongoDB storage, project access, remote evidence uploads and Vercel/Cloud Run deployment scaffolds.
 
-Read the [product feature guide](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/PRODUCT-FEATURES.md) for an overview of current capabilities and release boundaries.
+Read the [product feature guide](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/PRODUCT-FEATURES.md) for an overview of current capabilities and release boundaries.
 
 Use the two final setup guides:
 
-- [Install in any project](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/NPM-PACKAGE-SETUP.md): visual tests, reports, dashboard, database choices, publishing and deployment.
-- [Run the source repository locally](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/LOCAL-SETUP.md): the fixture demo, current merged team features and operator recovery.
+- [Install in any project](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/NPM-PACKAGE-SETUP.md): visual tests, reports, dashboard, database choices, publishing and deployment.
+- [Run the source repository locally](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/LOCAL-SETUP.md): the fixture demo, current merged team features and operator recovery.
 
 A plain `test` stays offline. `test storefront` binds new evidence to an existing dashboard project; hosted/login-mode publishing requires that project's upload token. The setup guide distinguishes released npm capabilities from later merged source features. Existing installed packages do not gain newer features until a matching release is installed.
 
@@ -340,7 +340,7 @@ steps:
 Jobs are sorted and dealt out round-robin, so every machine computes the same split.
 
 **GitHub Action.** `action/` in the repository wraps all of this in one step
-(`uses: ShubhamTiwari909/visualguard-ai-testing/action@v1`); see its README.
+(`uses: ./.github/actions/visualguard`); see the [GitHub Action setup guide](https://visualguard-docs-846277366835.us-central1.run.app/ci/github-actions/).
 
 **Other integrations.** `--junit <path>` writes JUnit XML for CI test dashboards. `report.webhook`
 (or `VISUALGUARD_WEBHOOK_URL`) POSTs a JSON summary after each run, for n8n, Slack or Zapier; its

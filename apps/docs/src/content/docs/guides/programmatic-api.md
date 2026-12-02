@@ -60,7 +60,7 @@ the config; use the existing environment/auth configuration for protected sites.
 
 ## 2. Create and run the script
 
-Copy [the complete script](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/examples/sdk/visual-check.mjs) to
+Copy [the complete script](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/examples/sdk/visual-check.mjs) to
 `scripts/visual-check.mjs` in your application. The essential flow is:
 
 ```js
@@ -281,7 +281,7 @@ failures, without treating a partial folder as a completed comparison.
 
 The SDK does not provide GCS path checks, `complete.json`, `execution.json`, upload
 transactions, Zapier or Teams delivery. Keep those guarantees in your existing
-code. The optional [daily orchestration example](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/examples/sdk/daily-monitor.mjs) accepts your existing restore,
+code. The optional [daily orchestration example](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/examples/sdk/daily-monitor.mjs) accepts your existing restore,
 publish, persist and notify functions; its order is:
 
 1. Restore the exact snapshot folder.
@@ -303,7 +303,7 @@ folders and storage concurrency controls when daily executions can overlap.
 ## 7. Configure GitHub Actions
 
 1. Install the dependencies locally and commit the lockfile, config and script.
-2. Copy [the workflow example](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/examples/sdk/github-actions.yml) to
+2. Copy [the workflow example](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/examples/sdk/github-actions.yml) to
    `.github/workflows/visual-sdk.yml` in your application repository.
 3. In GitHub repository settings, create Actions variables
    `VISUALGUARD_PRODUCTION_URL` and `VISUALGUARD_STAGING_URL`. Use deployed URLs
@@ -325,7 +325,7 @@ and retention accordingly. Custom JUnit paths outside it need a separate artifac
 upload. Existing baseline directories are not automatically cached or approved.
 
 The example has manual and pull-request triggers. For daily Cloud Run/GCS runs,
-follow the separate [daily CI plan](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/DAILY-CI-CLOUD-RUN-GCS-PLAN.md) for scheduling,
+follow the separate [daily CI plan](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/docs/DAILY-CI-CLOUD-RUN-GCS-PLAN.md) for scheduling,
 authentication, persistence and report hosting; the SDK does not implement those
 cloud resources. No external CI deployment is claimed by the local example tests.
 

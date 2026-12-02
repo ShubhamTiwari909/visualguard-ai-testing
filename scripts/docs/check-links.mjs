@@ -5,11 +5,11 @@ import { docsRoot, files, parse, fail } from "./shared.mjs";
 
 export async function checkLinks(
   directory,
-  { base = "/", site = "https://shubhamtiwari909.github.io" } = {},
+  { base = "/", site } = {},
 ) {
   directory = resolve(directory);
   base = `/${base.split("/").filter(Boolean).join("/")}`;
-  const siteOrigin = new URL(site).origin;
+  const siteOrigin = new URL(site || "https://docs.example.com").origin;
   const cache = new Map();
   const errors = [];
   let checked = 0;

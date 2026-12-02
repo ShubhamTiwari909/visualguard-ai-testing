@@ -14,12 +14,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ShubhamTiwari909/visualguard-ai-testing.git",
-    "directory": "packages/visualguard"
+    "url": "git+https://github.com/Adaptavant/branding-experiments.git",
+    "directory": "visualguard-ai-testing/packages/visualguard"
   },
-  "homepage": "https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/docs/NPM-PACKAGE-SETUP.md",
+  "homepage": "https://github.com/Adaptavant/branding-experiments/pkgs/npm/visualguard",
   "bugs": {
-    "url": "https://github.com/ShubhamTiwari909/visualguard-ai-testing/issues"
+    "url": "https://github.com/Adaptavant/branding-experiments/issues"
   },
   "type": "module",
   "bin": {

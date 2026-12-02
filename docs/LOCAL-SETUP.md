@@ -38,7 +38,8 @@ The commands use a macOS/Linux shell (on Windows, use WSL). Run them from the re
 Clone the repository and go into it.
 
 ```bash
-git clone https://github.com/ShubhamTiwari909/visualguard-ai-testing.git visualguard && cd visualguard
+git clone https://github.com/Adaptavant/branding-experiments.git
+cd branding-experiments/visualguard-ai-testing
 ```
 
 Install pnpm and the dependencies.

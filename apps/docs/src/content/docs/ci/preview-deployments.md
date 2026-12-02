@@ -40,6 +40,8 @@ The reference works the same way with `--production` and `VISUALGUARD_PRODUCTION
 
 VisualGuard does not wait for a deployment. It captures whatever the URL returns. A preview that is still building, a login wall or an error page gives you misleading screenshots. Make the job wait first.
 
+Set up the local composite action as described in [Use the GitHub Action](/ci/github-actions/) before using this workflow.
+
 **Best: trigger on a success event.** On GitHub, many hosts (Vercel, Netlify and others) send `deployment_status` when a preview finishes:
 
 ```yaml
@@ -56,7 +58,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+      - uses: ./.github/actions/visualguard
         with:
           staging-url: ${{ github.event.deployment_status.environment_url }}
 ```

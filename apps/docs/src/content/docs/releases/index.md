@@ -33,7 +33,7 @@ npm install --save-dev --save-exact visualguard@latest
 
 `@latest` selects the current stable release at install time. `--save-exact` saves the concrete resolved version. Commit `package.json` and the lockfile; teammates and CI should use that lockfile instead of automatically upgrading on every run. Choose when to upgrade, then validate the new version before using it for a release decision.
 
-Historical version-specific changes belong in the [package changelog](https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/packages/visualguard/CHANGELOG.md) and [migration guide](/releases/migration/). Ordinary task guides use current-release installation commands rather than repeating release numbers.
+Historical version-specific changes belong in the [package changelog](https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/packages/visualguard/CHANGELOG.md) and [migration guide](/releases/migration/). Ordinary task guides use current-release installation commands rather than repeating release numbers.
 
 ## Confirm feature availability
 

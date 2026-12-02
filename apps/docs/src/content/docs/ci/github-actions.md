@@ -16,6 +16,7 @@ The VisualGuard GitHub Action runs a visual comparison in one workflow step. It 
 - Finish [the quickstart](/start/quickstart/). Commit `visualguard.config.ts` and your lockfile.
 - Add `visualguard` and `playwright` as dev dependencies. The Action runs them from your project; it does not install them.
 - Make both `baseURL` addresses reachable from a GitHub-hosted runner. If the app only runs locally, start it in an earlier step. Private networks may need a self-hosted runner.
+- Download [the VisualGuard Action](/downloads/visualguard-action.yml), save it in your application as `.github/actions/visualguard/action.yml` and commit it.
 - Read [Run visual tests in CI](/ci/overview/) for the general job order.
 
 ## 1. Add the workflow
@@ -39,17 +40,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+      - uses: ./.github/actions/visualguard
         with:
           gemini-api-key: ${{ secrets.GEMINI_API_KEY }} # optional
           # staging-url: ${{ vars.STAGING_URL }}
 ```
 
 `pull-requests: write` lets the Action post its comment. Without it, the test still runs but the comment step only logs a warning.
-
-:::caution
-The Action's tag (`@v1`) is separate from the npm package version. Pin a release tag or a full commit SHA that contains the inputs you use. A full SHA is the safest choice for a security-sensitive repository.
-:::
 
 ## 2. Push and watch the run
 
@@ -96,7 +93,7 @@ Use them in later steps by giving the Action step an `id`:
 
 ```yaml
       - id: vg
-        uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+        uses: ./.github/actions/visualguard
       - if: always()
         run: echo "Report: ${{ steps.vg.outputs.report-url }} (${{ steps.vg.outputs.outcome }})"
 ```
@@ -135,7 +132,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+      - uses: ./.github/actions/visualguard
         with:
           working-directory: apps/web
           exec: pnpm exec
@@ -160,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # checkout, setup-node and install as above
-      - uses: ShubhamTiwari909/visualguard-ai-testing/action@v1
+      - uses: ./.github/actions/visualguard
         with:
           staging-url: ${{ github.event.deployment_status.environment_url }}
 ```

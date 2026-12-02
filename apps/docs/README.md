@@ -22,7 +22,7 @@ pnpm docs:preview
 
 Search is generated during the build. Output is `apps/docs/dist`, and Astro's cache is `apps/docs/.astro`; both are ignored. Do not add a nested lockfile or Git repository. Edit Markdown/MDX under `src/content/docs`. Navigation and reading order come from `src/data/navigation.mjs`, shared by Starlight and the public-page coverage check. Add each new guide to that manifest. Use root-relative article links; the Markdown plugin applies the deployment base.
 
-`DOCS_BASE_PATH` controls a project deployment path (default `/`). `DOCS_SITE_URL` controls canonical metadata (default `https://shubhamtiwari909.github.io`). Builds are noindex by default; only production deployment sets `DOCS_PRODUCTION=true`. These are public build settings, never credentials.
+`DOCS_BASE_PATH` controls a project deployment path (default `/`). `DOCS_SITE_URL` controls canonical metadata when a deployment origin is supplied. Builds are noindex by default; only production deployment sets `DOCS_PRODUCTION=true`. These are public build settings, never credentials.
 
 Formatting, lint and semantic type checks are deferred under the repository's current instructions. A documentation production build does not constitute a passed type check.
 

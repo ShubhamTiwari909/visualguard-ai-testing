@@ -159,7 +159,7 @@ Use an existing subgroup for a related task, or add a clearly named group with a
 
 - Link to other pages with root-relative routes that end in a slash, such as `[Quickstart](/start/quickstart/)`. A remark plugin adds the deployment base path at build time, so the same link works locally and on GitHub Pages.
 - Link to a heading by adding its anchor, such as `/contributing/documentation/#4-write-in-the-house-style`. Starlight makes the anchor from the heading text: lowercase, spaces become hyphens, punctuation is dropped. The link check fails if the anchor does not exist, so update links when you rename a heading.
-- Link to repository files with a full GitHub address: `https://github.com/ShubhamTiwari909/visualguard-ai-testing/blob/main/<path>`.
+- Link to repository files with a full GitHub address: `https://github.com/Adaptavant/branding-experiments/blob/main/visualguard-ai-testing/<path>`.
 - Put images and diagrams in `apps/docs/public/` and use them with a root-relative path, such as `![Alt text](/diagrams/execution.svg)`. Always write alt text that describes the picture.
 - Inside React or MDX components, the remark plugin does not run. Build links with `docUrl()` from `src/lib/urls.ts`, or with `import.meta.env.BASE_URL`.
 
@@ -301,19 +301,20 @@ These settings are read by `astro.config.mjs` and `check-links.mjs`. They are pu
 
 | Variable          | What it does                                                                                                                               | Default                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| `DOCS_BASE_PATH`  | The path the site is served under. Use `/visualguard-ai-testing` for the GitHub project site, or `/` for a dedicated domain.               | `/`                                  |
-| `DOCS_SITE_URL`   | The site origin, without a path. Used for canonical links and the sitemap.                                                                 | `https://shubhamtiwari909.github.io` |
+| `DOCS_BASE_PATH`  | The path the site is served under. Use the project path for GitHub Pages or `/` for a dedicated domain.               | `/`                                  |
+| `DOCS_SITE_URL`   | The site origin, without a path. Used for canonical links and the sitemap.                                                                 | Unset |
 | `DOCS_PRODUCTION` | `true` lets search engines index the site. Any other value adds a `noindex, nofollow` tag to every page. Only the deploy workflow sets it. | not set (noindex)                    |
 
-To preview exactly what GitHub Pages will serve, build and check with the project path:
+To test a build served under a project path, use a preview origin and base:
 
 ```bash
-DOCS_BASE_PATH=/visualguard-ai-testing pnpm docs:build
-DOCS_BASE_PATH=/visualguard-ai-testing pnpm docs:check-links
+export DOCS_SITE_URL=https://docs.example.com DOCS_BASE_PATH=/preview
+pnpm docs:build
+pnpm docs:check-links
 pnpm docs:preview
 ```
 
-You should see the preview under `/visualguard-ai-testing/`.
+You should see the preview under `/preview/`.
 
 ## 8. Publish to GitHub Pages
 
@@ -322,7 +323,7 @@ Two workflows handle the site.
 | Workflow             | File                                | When it runs                                                                                                                                                | What it does                                                                                                                                                                                                                          |
 | -------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Documentation        | `.github/workflows/docs-check.yml`  | Pull requests and pushes to `main` that touch docs, docs scripts, the CLI or platform source, the Action, workspace files or these workflows. Also by hand. | Installs with Node 24, runs `docs:test`, `docs:build` and `docs:check-links` with the project base path, and uploads the built site as a `documentation-preview` artifact for 7 days. It has read-only permissions and never deploys. |
-| Deploy documentation | `.github/workflows/docs-deploy.yml` | Only by hand, and only from `main`.                                                                                                                         | Runs the same checks with `DOCS_PRODUCTION=true`, then deploys `apps/docs/dist` to GitHub Pages. Inputs: `site_url` (default `https://shubhamtiwari909.github.io`) and `base_path` (default `/visualguard-ai-testing`).               |
+| Deploy documentation | `.github/workflows/docs-deploy.yml` | Only by hand, and only from `main`.                                                                                                                         | Runs the same checks with `DOCS_PRODUCTION=true`, then deploys `apps/docs/dist` to GitHub Pages. Inputs: the required `site_url` and the `base_path` (default `/`).               |
 
 Neither workflow needs a dashboard database or an AI key.
 
@@ -332,9 +333,9 @@ Follow these steps the first time the site goes live.
 
 1. **Merge to `main`.** Get the documentation branch reviewed and merged. The deploy job refuses to run from any other branch.
 2. **Turn on Pages.** In the GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. This needs administrator access.
-3. **Run the deploy.** Open **Actions → Deploy documentation → Run workflow**, choose the `main` branch and keep the default inputs. For a custom domain, first set up its DNS and verify it in GitHub Pages, then use that `https://` origin as `site_url` and `/` as `base_path`.
-4. **Verify the live site.** Open the address the `deploy` job prints, such as `https://shubhamtiwari909.github.io/visualguard-ai-testing/`. Check the home page, a few deep links opened directly, images and diagrams, search, and the canonical link in the page source. Confirm that the 404 page still carries `noindex`.
-5. **Update links.** Only after the live site passes step 4, update the documentation links in `README.md` and the `homepage` field in `packages/visualguard/package.json`. That field reaches npm with the next published release. Keep the old repository Markdown guides reachable until then.
+3. **Run the deploy.** Open **Actions → Deploy documentation → Run workflow**, choose the `main` branch, then enter the GitHub Pages origin and project path. For a custom domain, first set up its DNS and verify it in GitHub Pages, then use that `https://` origin as `site_url` and `/` as `base_path`.
+4. **Verify the live site.** Open the address the `deploy` job prints. Check the home page, a few deep links opened directly, images and diagrams, search, and the canonical link in the page source. Confirm that the 404 page still carries `noindex`.
+5. **Update links.** After verifying the live site, update the documentation URL in `README.md`.
 
 You should see the site at the live address, and a green run for both jobs in the Actions tab.
 

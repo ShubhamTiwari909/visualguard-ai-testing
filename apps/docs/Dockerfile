@@ -9,6 +9,7 @@ RUN pnpm --filter @visualguard/docs install --frozen-lockfile
 COPY apps/docs/astro.config.mjs apps/docs/tsconfig.json apps/docs/
 COPY apps/docs/public/ apps/docs/public/
 COPY apps/docs/src/ apps/docs/src/
+COPY action/action.yml action/
 
 ARG DOCS_SITE_URL=""
 RUN DOCS_BASE_PATH=/ DOCS_PRODUCTION=false DOCS_SITE_URL="$DOCS_SITE_URL" pnpm docs:build
