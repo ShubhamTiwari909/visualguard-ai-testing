@@ -74,10 +74,10 @@ that flag is only for `mode: "baseline"`.
 
 ## 2. Install dependencies and build VisualGuard
 
-Run these commands from the repository root:
+Replace `/path/to/visualguard` with the path to your VisualGuard checkout in each terminal.
 
 ```bash
-cd "/Users/shubham/Desktop/Repos/NEXT JS/visualguard"
+cd "/path/to/visualguard"
 pnpm install
 pnpm --filter visualguard exec playwright install chromium
 pnpm build
@@ -88,7 +88,7 @@ pnpm build
 In Terminal 1:
 
 ```bash
-cd "/Users/shubham/Desktop/Repos/NEXT JS/visualguard/examples/nextjs"
+cd "/path/to/visualguard/examples/nextjs"
 pnpm build
 pnpm start
 ```
@@ -100,7 +100,7 @@ Leave this server running at `http://localhost:3101`.
 In Terminal 2:
 
 ```bash
-cd "/Users/shubham/Desktop/Repos/NEXT JS/visualguard/examples/nextjs"
+cd "/path/to/visualguard/examples/nextjs"
 pnpm seed
 pnpm dev
 ```
@@ -115,7 +115,7 @@ regressions in the staging source.
 In Terminal 3:
 
 ```bash
-cd "/Users/shubham/Desktop/Repos/NEXT JS/visualguard/examples/nextjs"
+cd "/path/to/visualguard/examples/nextjs"
 node ../../packages/visualguard/dist/cli.js test --provider gemini --list
 ```
 
