@@ -1,0 +1,103 @@
+name: Deploy docs to Cloud Run staging
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/docs-cloud-run.yml"
+      - "apps/docs/**"
+      - "action/action.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualguard-docs-staging
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PROJECT: staging-peoplearegreat
+  REGION: us-central1
+  SERVICE: visualguard-docs
+  IMAGE: us-central1-docker.pkg.dev/staging-peoplearegreat/branding-peoplearegreat/visualguard-docs
+  DOCS_SITE_URL: https://visualguard-docs-846277366835.us-central1.run.app
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the docs image
+        run: |
+          tag="$IMAGE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker build --platform linux/amd64 --file apps/docs/Dockerfile \
+            --build-arg DOCS_SITE_URL="$DOCS_SITE_URL" --tag "$tag" .
+          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Smoke-test the container
+        run: |
+          container=$(docker run --detach --rm --publish 127.0.0.1::8080 "$IMAGE_TAG")
+          trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
+          endpoint="http://$(docker port "$container" 8080/tcp)"
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            --connect-timeout 2 --max-time 5 "$endpoint/" --output "$RUNNER_TEMP/visualguard.html"
+          grep -Fq 'VisualGuard' "$RUNNER_TEMP/visualguard.html"
+          curl --fail --silent --show-error "$endpoint/guides/nextjs-example/" --output /dev/null
+          curl --fail --silent --show-error "$endpoint/downloads/visualguard-action.yml" | cmp action/action.yml -
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ env.PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_WFI_PROVIDER }}
+          service_account: ${{ vars.VISUALGUARD_DOCS_DEPLOY_SA || 'github-actions-wif@staging-peoplearegreat.iam.gserviceaccount.com' }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+
+      - name: Push the image to Artifact Registry
+        run: |
+          gcloud auth configure-docker "${IMAGE%%/*}" --quiet
+          docker push "$IMAGE_TAG"
+          digest=$(gcloud artifacts docker images describe "$IMAGE_TAG" --project "$PROJECT" \
+            --format='value(image_summary.digest)')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "DEPLOY_IMAGE=$IMAGE@$digest" >> "$GITHUB_ENV"
+
+      - name: Deploy a revision with zero traffic
+        run: |
+          suffix="gh-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          revision="$SERVICE-$suffix"
+          traffic_filter='[.status.traffic[] | select(.percent > 0) | {revisionName, percent}] | sort_by(.revisionName, .percent)'
+
+          before=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format=json)
+          serving=$(jq -ce "$traffic_filter | select(length > 0)" <<< "$before")
+
+          gcloud run services update "$SERVICE" --project "$PROJECT" --region "$REGION" \
+            --image "$DEPLOY_IMAGE" --revision-suffix "$suffix" --no-traffic --quiet
+
+          after=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format=json)
+          jq -e --arg revision "$revision" '
+            .status.latestCreatedRevisionName == $revision
+            and (all(.spec.traffic[]; .latestRevision != true))
+          ' <<< "$after" > /dev/null
+          [[ $(jq -ce "$traffic_filter" <<< "$after") == "$serving" ]]
+          gcloud run revisions describe "$revision" --project "$PROJECT" --region "$REGION" --format=json |
+            jq -e 'any(.status.conditions[]; .type == "Ready" and .status == "True")' > /dev/null
+          printf 'Revision `%s` uses `%s` and receives 0%% of service traffic.\n' "$revision" "$DEPLOY_IMAGE" >> "$GITHUB_STEP_SUMMARY"

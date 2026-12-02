@@ -26,7 +26,15 @@ Search is generated during the build. Output is `apps/docs/dist`, and Astro's ca
 
 Formatting, lint and semantic type checks are deferred under the repository's current instructions. A documentation production build does not constitute a passed type check.
 
-## Cloud Run staging image
+## Cloud Run staging deployment
+
+The **Deploy docs to Cloud Run staging** GitHub Actions workflow runs on `main` when the container inputs change. You can also run it manually from `main`. It builds and smoke-tests the Linux x86-64 image, pushes it to Artifact Registry, and deploys the digest to the existing `visualguard-docs` service in `staging-peoplearegreat` (`us-central1`).
+
+Set the GitHub Actions variable `GCP_WFI_PROVIDER` to the full Google Cloud Workload Identity Federation provider resource name. The provider must trust this repository's `main` branch and allow it to impersonate the deploy service account. The default account is `github-actions-wif@staging-peoplearegreat.iam.gserviceaccount.com`. Set `VISUALGUARD_DOCS_DEPLOY_SA` to use a different account. The account needs Artifact Registry Writer on `branding-peoplearegreat`, Cloud Run Developer on `visualguard-docs`, and Service Account User on the service's runtime account.
+
+Every deployment uses `--no-traffic` and verifies that the serving revision percentages stay the same. To release a revision, use **Manage traffic** on the Cloud Run service and select the explicit revision name from the workflow summary. Assigning traffic to **Latest revision** enables automatic routing again.
+
+### Publish an image manually
 
 From the repository root, build the Linux x86-64 image and publish it to Artifact Registry:
 
@@ -36,7 +44,7 @@ IMAGE="us-central1-docker.pkg.dev/staging-peoplearegreat/branding-peoplearegreat
 docker buildx build --platform linux/amd64 --file apps/docs/Dockerfile --tag "$IMAGE" --push .
 ```
 
-Create the `visualguard-docs` service in `us-central1` from the published image and use container port `8080`. The container serves the docs at `/` on Cloud Run's injected `PORT` and uses staging crawler settings. If the staging origin is known at build time, pass `--build-arg DOCS_SITE_URL=https://<staging-origin>` to include canonical URLs and a sitemap.
+The container serves the docs at `/` on Cloud Run's injected `PORT` (default `8080`) and uses staging crawler settings. Pass `--build-arg DOCS_SITE_URL=https://<staging-origin>` to include canonical URLs and a sitemap. When deploying a manual revision, select **Serve this revision immediately** only if you intend to move traffic.
 
 ## Focused documentation checks
 

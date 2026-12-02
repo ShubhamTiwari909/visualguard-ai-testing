@@ -96,3 +96,23 @@ test("npm publishing requires an explicit manual main-branch release request", a
     "${{ github.event_name == 'workflow_dispatch' && inputs.publish && 'pnpm release' || '' }}",
   );
 });
+
+test("Cloud Run docs deployments target Iowa and keep live traffic pinned", async () => {
+  const workflow = matter(
+    `---\n${await readFile(join(root, ".github/workflows/docs-cloud-run.yml"), "utf8")}\n---\n`,
+  ).data;
+  assert.deepEqual(workflow.on.push.branches, ["main"]);
+  assert.ok(workflow.on.workflow_dispatch);
+  assert.equal(workflow.on.pull_request, undefined);
+  assert.equal(workflow.env.REGION, "us-central1");
+  assert.equal(workflow.env.SERVICE, "visualguard-docs");
+  assert.equal(workflow.jobs.deploy.if, "github.ref == 'refs/heads/main'");
+  assert.equal(workflow.permissions["id-token"], undefined);
+  assert.equal(workflow.jobs.deploy.permissions["id-token"], "write");
+  const deployment = workflow.jobs.deploy.steps.find((step) => step.run?.includes("gcloud run services update"));
+  assert.match(deployment.run, /--image "\$DEPLOY_IMAGE" .* --no-traffic/);
+  assert.match(deployment.run, /all\(\.spec\.traffic\[\]; \.latestRevision != true\)/);
+  assert.match(deployment.run, /== "\$serving"/);
+  assert.match(deployment.run, /gcloud run revisions describe "\$revision"/);
+  assert.doesNotMatch(deployment.run, /update-traffic|--to-latest/);
+});
