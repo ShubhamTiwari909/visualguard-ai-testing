@@ -7,7 +7,7 @@ import { navigation } from "./src/data/navigation.mjs";
 import { remarkDocsLinks } from "./src/lib/remark-docs-links.mjs";
 
 const base = process.env.DOCS_BASE_PATH || "/";
-const site = process.env.DOCS_SITE_URL || "https://shubhamtiwari909.github.io";
+const site = (process.env.DOCS_SITE_URL ?? "https://shubhamtiwari909.github.io") || undefined;
 const production = process.env.DOCS_PRODUCTION === "true";
 
 export default defineConfig({

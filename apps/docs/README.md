@@ -26,6 +26,18 @@ Search is generated during the build. Output is `apps/docs/dist`, and Astro's ca
 
 Formatting, lint and semantic type checks are deferred under the repository's current instructions. A documentation production build does not constitute a passed type check.
 
+## Cloud Run staging image
+
+From the repository root, build the Linux x86-64 image and publish it to Artifact Registry:
+
+```sh
+gcloud auth configure-docker us-central1-docker.pkg.dev
+IMAGE="us-central1-docker.pkg.dev/staging-peoplearegreat/branding-peoplearegreat/visualguard-docs:$(git rev-parse --short HEAD)"
+docker buildx build --platform linux/amd64 --file apps/docs/Dockerfile --tag "$IMAGE" --push .
+```
+
+Create the `visualguard-docs` service in `us-central1` from the published image and use container port `8080`. The container serves the docs at `/` on Cloud Run's injected `PORT` and uses staging crawler settings. If the staging origin is known at build time, pass `--build-arg DOCS_SITE_URL=https://<staging-origin>` to include canonical URLs and a sitemap.
+
 ## Focused documentation checks
 
 From the repository root, after installing the workspace dependencies:

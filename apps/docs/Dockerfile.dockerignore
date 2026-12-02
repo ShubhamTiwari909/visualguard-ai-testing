@@ -1,0 +1,14 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/
+!apps/docs/
+!apps/docs/astro.config.mjs
+!apps/docs/nginx.conf.template
+!apps/docs/package.json
+!apps/docs/tsconfig.json
+!apps/docs/public/
+!apps/docs/public/**
+!apps/docs/src/
+!apps/docs/src/**
