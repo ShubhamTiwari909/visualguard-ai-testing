@@ -6,6 +6,18 @@ import { openPlatform, requireCloudRunPostgres } from "./config.js";
 import { createApi } from "./http.js";
 import { builtInRunnerEnabled } from "./built-in-runner.js";
 
+const dashboardContentPolicy = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 export interface RuntimeOptions {
   env?: NodeJS.ProcessEnv;
   dataDir?: string;
@@ -29,7 +41,9 @@ export async function createDashboardHandler(options: RuntimeOptions = {}) {
       cloudRunJob,
     });
     await api.ready;
+    const httpsOrigin = env.VISUALGUARD_PUBLIC_URL && new URL(env.VISUALGUARD_PUBLIC_URL).protocol === "https:";
     const handle = async (request: IncomingMessage, response: ServerResponse) => {
+      if (httpsOrigin) response.setHeader("Strict-Transport-Security", "max-age=31536000");
       const url = new URL(request.url ?? "/", "http://localhost"),
         rewritten = url.searchParams.get("__vg_path");
       if (rewritten !== null) {
@@ -141,6 +155,7 @@ export async function startDashboard(
           const html = index;
           response.writeHead(200, {
             "Content-Type": "text/html; charset=utf-8",
+            "Content-Security-Policy": dashboardContentPolicy,
             "Cache-Control": "no-store",
           });
           response.end(request.method === "HEAD" ? undefined : html);

@@ -28,7 +28,7 @@ This page lists every test suite in the repository, what each one proves and whe
 ## Before you start
 
 - A [source checkout](/contributing/local-setup/) with dependencies installed (`pnpm install`).
-- Node.js 22.12 or newer for the package and dashboard. Node 22.22 or newer if you also run the docs checks; Node 24 is recommended. pnpm 9.0.0.
+- Node.js 22.12 or newer for the package and dashboard. Node 22.23.4 or newer if you also run the docs checks; Node 24 is recommended. pnpm 9.0.0.
 - Playwright Chromium for anything that opens a browser:
 
   ```bash

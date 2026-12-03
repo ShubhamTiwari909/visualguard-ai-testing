@@ -32,7 +32,7 @@ The site lives in `apps/docs`. It is a static site built with [Astro](https://as
 ## Before you start
 
 - A clone of the repository and Git.
-- **Node.js 22.22 or newer** on an even-numbered (long-term support) release. Node 24 is recommended. The docs app needs a newer Node than the published CLI, which only needs Node 22.12.
+- **Node.js 22.23.4 or newer** on an even-numbered (long-term support) release. Node 24 is recommended. The docs app needs a newer Node than the published CLI, which only needs Node 22.12.
 - **pnpm 9.0.0**, the version pinned in the root `package.json`.
 - Run every command on this page from the **repository root**, not from `apps/docs`.
 
@@ -47,7 +47,7 @@ node --version
 pnpm --version
 ```
 
-You should see `v22.22.0` or newer (for example `v24.13.0`) and `9.0.0`.
+You should see `v22.23.4` or newer (for example `v24.13.0`) and `9.0.0`.
 
 If pnpm is missing, turn it on through Corepack. If Corepack is not available, follow the [pnpm installation guide](https://pnpm.io/installation).
 
@@ -350,7 +350,7 @@ You should see the site at the live address, and a green run for both jobs in th
 
 | Problem                                                          | Fix                                                                                                      |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `pnpm install` or `docs:dev` fails with an engine error          | Switch to Node 22.22 or newer (Node 24 is recommended) and pnpm 9.0.0.                                   |
+| `pnpm install` or `docs:dev` fails with an engine error          | Switch to Node 22.23.4 or newer (Node 24 is recommended) and pnpm 9.0.0.                                   |
 | `missing source …` from `docs:test`                              | A path in `sourcePaths` does not exist. Fix the path or remove it.                                       |
 | `Unmapped source section: …`                                     | A heading was added or renamed in one of the files listed in `coverage.json`. Add a matching entry.      |
 | `Reference drift: run node scripts/docs/generate-reference.mjs`  | The CLI or configuration changed. Run the generator and commit the updated pages.                        |

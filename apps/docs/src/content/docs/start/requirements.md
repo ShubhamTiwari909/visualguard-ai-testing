@@ -109,7 +109,7 @@ These extra needs apply only if you work on VisualGuard's own source code.
 | ---------------------------------- | ----------------------------------------------------------- |
 | Git                                | Any current version                                         |
 | pnpm                               | **9.0.0**                                                   |
-| Node.js for the documentation site | **22.22** or newer (Node 24 meets every tested requirement) |
+| Node.js for the documentation site | **22.23.4** or newer (Node 24 meets every tested requirement) |
 
 The docs site needs a newer Node than the CLI. This does not raise the CLI's 22.12 minimum. To install a checkout without the docs site, run:
 

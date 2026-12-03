@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { startDashboard } from "../server/runtime.js";
+import { request } from "node:http";
 import { scaffoldDashboard } from "../server/scaffold.js";
 
 describe("standalone hosts", () => {
@@ -34,6 +35,9 @@ describe("standalone hosts", () => {
     expect(operations.status).toBe(200);
     expect(await operations.text()).toContain("Dashboard test");
     expect(operations.headers.get("cache-control")).toBe("no-store");
+    expect(operations.headers.get("content-security-policy")).toContain("script-src 'self'");
+    expect(operations.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(operations.headers.has("strict-transport-security")).toBe(false);
     const head = await fetch(`${runtime.url}/operations`, { method: "HEAD" });
     expect(head.status).toBe(200);
     expect(await head.text()).toBe("");
@@ -51,6 +55,34 @@ describe("standalone hosts", () => {
     expect(invitation.headers.get("cache-control")).toBe("no-store");
     const rewritten = await (await fetch(`${runtime.url}/api/dashboard?__vg_path=projects`)).json();
     expect(rewritten.projects).toEqual([]);
+  });
+  it("sends HSTS when the canonical origin is HTTPS behind a reverse proxy", async () => {
+    const root = await folder();
+    await writeFile(join(root, "index.html"), "<html>Dashboard test</html>");
+    const runtime = await startDashboard({
+      port: 0,
+      host: "127.0.0.1",
+      dataDir: join(root, "data"),
+      assetDir: root,
+      env: {
+        VISUALGUARD_AUTH_MODE: "login",
+        VISUALGUARD_PUBLIC_URL: "https://dashboard.example.test",
+        VISUALGUARD_ADMIN_EMAIL: "admin@example.test",
+        VISUALGUARD_ADMIN_PASSWORD: "test-only-dashboard-password",
+      },
+    });
+    cleanups.push(runtime.close);
+    const response = await new Promise<import("node:http").IncomingMessage>((resolve, reject) => {
+      request({
+        hostname: "127.0.0.1",
+        port: runtime.port,
+        path: "/",
+        headers: { Host: "dashboard.example.test" },
+      }, resolve).once("error", reject).end();
+    });
+    response.resume();
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["strict-transport-security"]).toBe("max-age=31536000");
   });
   it("refuses public listeners without authentication", async () => {
     await expect(

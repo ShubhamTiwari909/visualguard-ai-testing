@@ -30,7 +30,7 @@ Use it when you want to develop VisualGuard, or try features that are merged but
 ## Before you start
 
 - **Git**, to clone the repository.
-- **Node.js 22.22 or newer** on an even-numbered release; Node 24 is recommended. The engine alone needs only 22.12, but the full workspace includes the docs site, which needs 22.22.
+- **Node.js 22.23.4 or newer** on an even-numbered release; Node 24 is recommended. The engine alone needs only 22.12, but the full workspace includes the docs site, which needs 22.23.4.
 - **pnpm 9.0.0**. Step 1 shows how to turn it on with Corepack.
 - About 1 GB of disk space for dependencies and the Chromium browser.
 - Optional, only for the sections that use them: [Docker](https://docs.docker.com/get-started/get-docker/) for PostgreSQL, a [MongoDB Atlas](https://www.mongodb.com/atlas) account, a Google Cloud project for Google sign-in, a Gemini API key or [Ollama](https://ollama.com/) for AI.

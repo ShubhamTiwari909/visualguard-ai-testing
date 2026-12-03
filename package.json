@@ -6,6 +6,13 @@
   "engines": {
     "node": ">=22.12.0"
   },
+  "pnpm": {
+    "overrides": {
+      "zod@<4.6.6": "4.6.7",
+      "@google/genai>ws": "^8.23.0",
+      "@azure/core-xml>fast-xml-parser": "^5.12.1"
+    }
+  },
   "scripts": {
     "platform:dev": "pnpm --filter @visualguard/platform dev",
     "platform:start": "pnpm --filter @visualguard/platform start",

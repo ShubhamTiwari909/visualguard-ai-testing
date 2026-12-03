@@ -1,6 +1,6 @@
 # VisualGuard documentation workspace
 
-Use a supported even-numbered Node release **22.22+** (Node 24 LTS is suitable) and pnpm **9.0.0**. This website has a higher development requirement than the published CLI's Node 22.12 minimum. Check `node --version` before installing; select your Node version in your normal version manager.
+Use a supported even-numbered Node release **22.23.4+** (Node 24 LTS is suitable) and pnpm **9.0.0**. This website has a higher development requirement than the published CLI's Node 22.12 minimum. Check `node --version` before installing; select your Node version in your normal version manager.
 
 From the repository root:
 

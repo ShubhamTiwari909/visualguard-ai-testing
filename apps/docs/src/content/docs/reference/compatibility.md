@@ -55,4 +55,4 @@ test("open cart", async ({ page, visualguard }) => {
 
 The fresh npm first-comparison guide is exercised with Chromium on macOS/Node 24.13.0, including local SQLite history/restart. The existing private-runner smoke exercises real capture/progress and scoped credentials. PostgreSQL/MongoDB/Google/cloud-provider articles are source-reviewed; they were not certified through live provider deployments in this documentation change. Historical validation records describe their own date/revision and must not be treated as current all-platform certification.
 
-Docs development requires Node 22.22+; the published CLI declares 22.12+. Keep browser/platform/theme/viewport identity consistent across baseline creation and capture. [Release availability](/releases/) lists known artifact differences.
+Docs development requires Node 22.23.4+; the published CLI declares 22.12+. Keep browser/platform/theme/viewport identity consistent across baseline creation and capture. [Release availability](/releases/) lists known artifact differences.

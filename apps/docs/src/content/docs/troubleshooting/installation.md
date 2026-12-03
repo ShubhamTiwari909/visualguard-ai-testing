@@ -32,7 +32,7 @@ You see `VisualGuard needs Node.js 22.12 or newer.` from `doctor`, or `The dashb
 - **Fix:** switch to Node 22.12 or newer (for example with your version manager), then reinstall dependencies so native packages match the new Node.
 - **Confirm:** `node --version` prints 22.12 or newer, and `npx --no-install visualguard doctor` marks Node.js as OK.
 
-Contributors who build this documentation site need Node 22.22 or newer. App users do not.
+Contributors who build this documentation site need Node 22.23.4 or newer. App users do not.
 
 ## Playwright is not installed
 
