@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { mutation } from "./auth";
 import { ExecutionProgress } from "./execution-progress";
+import { DashboardResponseError, readDashboardJson } from "./json-response";
 import type { Project } from "../shared/contracts";
 import type {
   ProjectTestConfig,
@@ -15,10 +16,7 @@ const defaults: ProjectTestConfig = {
   ai: { provider: "none" },
 };
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal });
-  const value = await response.json();
-  if (!response.ok) throw new Error(value.error ?? "Unable to load project tests");
-  return value as T;
+  return readDashboardJson<T>(await fetch(path, { signal }));
 }
 export function ProjectTestConfiguration({ config }: { config: ProjectTestConfig }) {
   return (
@@ -69,8 +67,11 @@ export function ProjectTestControls({
     [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+  const [statusError, setStatusError] = useState("");
+  const [runError, setRunError] = useState("");
   const [credential, setCredential] = useState<{ id: string; token: string; expiresAt: string }>();
   const previous = useRef<ProjectTestExecution | null>(null);
+  const requestedRun = useRef<{ id: string; projectId: string; configVersion: number }>(null);
   useEffect(() => {
     const abort = new AbortController();
     void read<ProjectTestSettings | null>(`${path}/test-config`, abort.signal)
@@ -96,10 +97,16 @@ export function ProjectTestControls({
           cloudRunJob?: boolean;
         }>(`${path}/test-execution`, abort.signal);
         if (abort.signal.aborted) return;
+        setStatusError("");
+        const matchedRequest = status.execution && status.execution.id === requestedRun.current?.id;
+        if (matchedRequest) {
+          requestedRun.current = null;
+          setRunError("");
+        }
         if (
           status.execution?.status === "completed" &&
-          previous.current?.id === status.execution.id &&
-          previous.current.status !== "completed"
+          (matchedRequest ||
+            (previous.current?.id === status.execution.id && previous.current.status !== "completed"))
         )
           onCompleted?.();
         previous.current = status.execution;
@@ -109,7 +116,7 @@ export function ProjectTestControls({
         setCloudRunJob(Boolean(status.cloudRunJob));
       } catch (problem) {
         if (!abort.signal.aborted)
-          setError(problem instanceof Error ? problem.message : "Unable to read test status");
+          setStatusError(problem instanceof Error ? problem.message : "Unable to read test status");
       }
       if (!abort.signal.aborted) timer = setTimeout(() => void poll(), 2500);
     };
@@ -128,6 +135,37 @@ export function ProjectTestControls({
       setError(problem instanceof Error ? problem.message : "Project action failed");
     } finally {
       setPending("");
+    }
+  };
+  const startRun = async (configVersion: number) => {
+    setRunError("");
+    const prior = requestedRun.current;
+    const request = prior?.projectId === project.id && prior.configVersion === configVersion
+      ? prior
+      : { id: crypto.randomUUID(), projectId: project.id, configVersion };
+    requestedRun.current = request;
+    try {
+      const result = await mutation<ProjectTestExecution>(`${path}/test-execution`, "POST", {
+        id: request.id,
+        configVersion,
+      });
+      if (requestedRun.current !== request) return;
+      requestedRun.current = null;
+      previous.current = result;
+      setExecution(result);
+    } catch (problem) {
+      // The polling request may have confirmed the submission while the POST was still in flight.
+      if (requestedRun.current !== request) return;
+      if (
+        problem instanceof DashboardResponseError &&
+        problem.status >= 400 && problem.status < 500 && problem.status !== 408
+      ) {
+        requestedRun.current = null;
+        throw problem;
+      }
+      setRunError(
+        `${problem instanceof Error ? problem.message : "Unable to confirm the test request."} Checking whether the test started. If needed, use Run test to retry the same request.`,
+      );
     }
   };
   const active = execution?.status === "queued" || execution?.status === "running";
@@ -161,19 +199,10 @@ export function ProjectTestControls({
             <button
               className="vg-button vg-button-primary"
               disabled={
-                !loaded || !settings || !(online || builtIn || cloudRunJob) || active || dirty || Boolean(pending)
+                !loaded || !settings || !(online || builtIn || cloudRunJob) || active ||
+                dirty || Boolean(pending) || Boolean(statusError)
               }
-              onClick={() =>
-                void act("run", async () => {
-                  const result = await mutation<ProjectTestExecution>(
-                    `${path}/test-execution`,
-                    "POST",
-                    { id: crypto.randomUUID(), configVersion: settings!.version },
-                  );
-                  previous.current = result;
-                  setExecution(result);
-                })
-              }
+              onClick={() => void act("run", () => startRun(settings!.version))}
             >
               {pending === "run" ? "Requesting…" : active ? "Test in progress…" : "Run test"}
             </button>
@@ -185,6 +214,8 @@ export function ProjectTestControls({
           {error}
         </p>
       )}
+      {statusError && <p role="status" className="vg-form-error">{statusError} Retrying test status…</p>}
+      {runError && <p role="status" className="vg-form-error">{runError}</p>}
       {dirty && <p className="vg-muted">Save the configuration before running a test.</p>}
       {execution && <ExecutionProgress execution={execution} />}
       {settings && <ProjectTestConfiguration config={settings.config} />}

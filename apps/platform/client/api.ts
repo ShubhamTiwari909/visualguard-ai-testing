@@ -1,12 +1,11 @@
 import type { Project, RunDetail, RunPage } from "../shared/contracts";
 import type { ReviewInboxPage, ReviewPerson, ReviewView } from "../shared/reviews";
+import { readDashboardJson } from "./json-response";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options);
-  const result = await response.json();
   if (response.status === 401) window.dispatchEvent(new Event("visualguard-auth-expired"));
-  if (!response.ok) throw new Error(result.error ?? `Request failed (${response.status})`);
-  return result as T;
+  return readDashboardJson<T>(response);
 }
 
 export const api = {

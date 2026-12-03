@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { readDashboardJson } from "./json-response";
 
 export interface SessionInfo {
   access: "local" | "login";
@@ -19,7 +20,7 @@ const Context = createContext<SessionInfo | undefined>(undefined);
 export const useSession = () => useContext(Context)!;
 
 export async function mutation<T>(path: string, method: string, data?: unknown): Promise<T> {
-  const session = (await fetch("/api/session").then((response) => response.json())) as SessionInfo;
+  const session = await readDashboardJson<SessionInfo>(await fetch("/api/session"));
   const response = await fetch(path, {
     method,
     headers: {
@@ -28,9 +29,7 @@ export async function mutation<T>(path: string, method: string, data?: unknown):
     },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
-  const value = await response.json();
-  if (!response.ok) throw new Error(value.error ?? "Request failed");
-  return value as T;
+  return readDashboardJson<T>(response);
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -44,9 +43,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const load = () =>
     fetch("/api/session")
       .then(async (response) => {
-        const value = await response.json();
-        if (!response.ok) throw new Error(value.error);
-        setSession(value);
+        setSession(await readDashboardJson<SessionInfo>(response));
       })
       .catch((problem: Error) => setError(problem.message));
   useEffect(() => {
@@ -77,8 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
       });
-      const value = await response.json();
-      if (!response.ok) throw new Error(value.error);
+      await readDashboardJson(response);
       await load();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Sign-in failed");
