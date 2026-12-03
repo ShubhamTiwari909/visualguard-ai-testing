@@ -25,6 +25,8 @@ CI artifact. `npx --no-install visualguard report` serves it locally. Add `.visu
 
 Accounts, sessions, run metadata, review state, baseline history and policies also persist in the database when supported by the installed release. Without object storage, database cost/capacity must include evidence: base64 uses about four bytes per three original bytes before compression/index/backup overhead; deduplication can reduce additional writes for identical objects. There is no assumed automatic time-based history retention.
 
+On Cloud Run, the dashboard opens a saved run after loading its metadata and manifest. The browser then retrieves screenshots and other evidence as the viewer needs them through the authenticated dashboard API. Vercel continues to use bounded downloads for large files.
+
 Local reports contain embedded application JS/CSS and references to separate screenshot files. Copy the whole run directory when sharing. Baselines include rendering metadata/DOM/health sidecars, which belong with PNGs. Repair outcomes live under the original run with `fix-results.json`, `fixes/` and `fix-checks/` when generated.
 
 The manifest records engine evidence; dashboard names, review decisions and operational account state have their own storage. Portable evidence exports exclude authentication and do not replace native backups. Do not assume a report URL uploads or hosts artifacts. [Back up the correct storage](/deployment/storage-and-backups/).

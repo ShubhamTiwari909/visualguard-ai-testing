@@ -864,12 +864,13 @@ export function createApi(
         await auth.requireRole(actor, run.projectId);
         if (!match[2]) {
           const bytes = Buffer.from(JSON.stringify(run.manifest));
+          const detail = { ...run, artifactTransfer: auth.env.VERCEL ? "chunked" : "direct" };
           json(
             response,
             200,
             bytes.length > 2 * UPLOAD_CHUNK_BYTES
               ? {
-                  ...run,
+                  ...detail,
                   manifest: undefined,
                   manifestTransfer: {
                     size: bytes.length,
@@ -877,7 +878,7 @@ export function createApi(
                     chunks: Math.ceil(bytes.length / UPLOAD_CHUNK_BYTES),
                   },
                 }
-              : run,
+              : detail,
           );
           return true;
         }

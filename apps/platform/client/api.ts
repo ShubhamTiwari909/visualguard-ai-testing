@@ -25,7 +25,10 @@ export const api = {
   runs: (search: string, signal: AbortSignal) => request<RunPage>(`/api/runs${search}`, { signal }),
   async run(id: string, signal: AbortSignal): Promise<RunDetail> {
     const run = await request<
-      RunDetail & { manifestTransfer?: { size: number; hash: string; chunks: number } }
+      RunDetail & {
+        artifactTransfer?: "direct" | "chunked";
+        manifestTransfer?: { size: number; hash: string; chunks: number };
+      }
     >(`/api/runs/${encodeURIComponent(id)}`, { signal });
     if (run.manifestTransfer) {
       const bytes = await download(
@@ -36,7 +39,10 @@ export const api = {
       );
       run.manifest = JSON.parse(new TextDecoder().decode(bytes)) as RunDetail["manifest"];
     }
-    // Large objects use bounded responses on every deployment, including Vercel.
+    // Let the browser load evidence URLs as it needs them when direct responses are supported.
+    if (run.artifactTransfer === "direct") return run;
+
+    // Vercel and older servers use bounded responses for large artifacts.
     const shared = new Map<string, string>();
     for (const artifact of run.artifacts)
       if (artifact.size > 2 * 1024 * 1024) {

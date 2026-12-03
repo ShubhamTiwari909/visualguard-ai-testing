@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import { FileArtifactStore, sha256 } from "../server/artifacts.js";
 import { importRun } from "../server/ingest.js";
 import { createApi } from "../server/http.js";
 import { parseManifest } from "../server/validation.js";
-import { reportManifest } from "../client/api.js";
+import { api, artifactUrl, releaseArtifacts, reportManifest } from "../client/api.js";
 import type { RunMetadata } from "../shared/contracts.js";
 
 const PNG = Buffer.from(
@@ -130,8 +130,8 @@ describe("F01 shared evidence history", () => {
       metadata,
     });
   }
-  async function serve() {
-    const api = createApi(repository, store);
+  async function serve(env?: NodeJS.ProcessEnv) {
+    const api = createApi(repository, store, { env });
     server = createServer((request, response) => {
       void api(request, response).then((handled) => {
         if (!handled) {
@@ -385,6 +385,47 @@ describe("F01 shared evidence history", () => {
     expect((await fetch(`${base}/api/runs?status=green`)).status).toBe(400);
     expect((await fetch(`${base}/api/runs?from=2026-10-16&to=2026-10-15`)).status).toBe(400);
     expect((await fetch(`${base}/api/runs/00000000-0000-0000-0000-000000000000`)).status).toBe(404);
+  });
+
+  it.each([false, true])("opens a run with a large screenshot (Vercel: %s)", async (vercel) => {
+    const path = "jobs/home/candidate.png";
+    const screenshot = Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]);
+    const runDir = await writeRun();
+    await writeFile(join(runDir, path), screenshot);
+    const { run } = await importRun(repository, store, {
+      projectId: "storefront",
+      runDir,
+      metadata: { environment: "staging" },
+    });
+    const base = await serve({ VISUALGUARD_AUTH_MODE: "local", VERCEL: vercel ? "1" : undefined });
+    const realFetch = globalThis.fetch;
+    const dashboardFetch = vi.fn((url: string, init?: RequestInit) => realFetch(base + url, init));
+    vi.stubGlobal("fetch", dashboardFetch);
+    try {
+      const detail = await api.run(run.id, new AbortController().signal);
+      const runPath = `/api/runs/${run.id}`;
+      const imagePath = `${runPath}/artifacts/${path}`;
+      expect(detail.digest).toBe(run.digest);
+      const imageUrl = artifactUrl(run.id, path);
+      if (vercel) {
+        expect(dashboardFetch.mock.calls.map(([url]) => url)).toEqual([
+          runPath,
+          ...[0, 1, 2, 3].map((chunk) => `${imagePath}?chunk=${chunk}`),
+        ]);
+        expect(imageUrl).toMatch(/^blob:/);
+        expect((await realFetch(base + imagePath)).status).toBe(413);
+        expect(Buffer.from(await (await realFetch(imageUrl)).arrayBuffer()).equals(screenshot)).toBe(true);
+      } else {
+        expect(dashboardFetch.mock.calls.map(([url]) => url)).toEqual([runPath]);
+        expect(imageUrl).toBe(imagePath);
+        const image = await realFetch(base + imageUrl);
+        expect(image.headers.get("cache-control")).toBe("private, no-store");
+        expect(Buffer.from(await image.arrayBuffer()).equals(screenshot)).toBe(true);
+      }
+    } finally {
+      releaseArtifacts(run.id);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("requires a local action token and rejects cross-origin mutations", async () => {
