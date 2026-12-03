@@ -446,14 +446,26 @@ export class AuthService {
   }
   async createManagedUser(
     actor: Actor,
-    input: { email: string; password: string; name: string; role?: "admin" | "member" },
+    input: {
+      email: string;
+      password: string;
+      name?: string;
+      role?: "admin" | "member";
+      projectAccess?: Pick<Membership, "projectId" | "role">;
+    },
   ) {
-    if (this.mode === "local") return this.createUser(input);
+    const account = { ...input, name: input.name ?? emailAddress(input.email).slice(0, 120) };
+    if (this.mode === "local") {
+      if (input.projectAccess)
+        throw new PlatformError(400, "Project access during account creation requires a signed-in administrator");
+      return this.createUser(account);
+    }
     if (input.role === "admin")
       throw new PlatformError(400, "Create a member first, then explicitly promote that account");
     return this.administration.createMember(
       actor,
-      await this.prepareLocalAccount({ ...input, role: "member" }),
+      await this.prepareLocalAccount({ ...account, role: "member" }),
+      input.projectAccess,
     );
   }
   async users() {

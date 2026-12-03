@@ -7,7 +7,7 @@ import type { RunDetail } from "../shared/contracts.js";
 import { AuthService, type Actor, type User, type Membership } from "./auth.js";
 import type { PlatformRepository, StateStore } from "./storage-contracts.js";
 import { touchAdministratorGuard } from "./administration.js";
-import { touchProject, type ProjectGuard } from "./invitations.js";
+import { touchProject, type ProjectGuard } from "./project-access-guard.js";
 import { prepareBaselineRun, pinBaselineRun } from "./baseline-guards.js";
 import { PlatformError } from "./errors.js";
 import { sha256 } from "./artifacts.js";

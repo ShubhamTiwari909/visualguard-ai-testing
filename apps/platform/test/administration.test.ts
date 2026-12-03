@@ -99,6 +99,40 @@ describe("workspace administration API and permissions", () => {
       ...input,
     });
   }
+  it("creates a password member and grants project access in a single request", async () => {
+    const email = "new-viewer@example.test";
+    const added = await req(admin, "/api/users", "POST", {
+      email,
+      password,
+      projectAccess: { projectId: "private-a", role: "viewer" },
+    });
+    expect(added.status).toBe(201);
+    expect(added.value).toMatchObject({ email, role: "member" });
+    expect(added.value).not.toHaveProperty("passwordHash");
+
+    const viewer = await login(email);
+    expect((await req(viewer, "/api/projects")).value.projects).toMatchObject([
+      { id: "private-a", role: "viewer" },
+    ]);
+    expect((await req(viewer, "/api/projects/private-b/test-config")).status).toBe(403);
+    expect((await req(viewer, "/api/users", "POST", { email, password })).status).toBe(403);
+    const detail = await req(admin, `/api/users/${added.value.id}`);
+    expect(detail.value.memberships).toEqual([
+      { userId: added.value.id, projectId: "private-a", role: "viewer" },
+    ]);
+  });
+
+  it("leaves no account or membership if the selected project is unavailable", async () => {
+    const email = "missing-project@example.test";
+    const payload = { email, password, projectAccess: { projectId: "retired", role: "maintainer" } };
+    await repository.createProject("retired", "Retired project");
+    await repository.deleteProject("retired", 0);
+    expect((await req(admin, "/api/users", "POST", payload)).status).toBe(410);
+    expect((await req(admin, `/api/users?query=${email}`)).value.users).toEqual([]);
+    const all = await state.list("memberships");
+    expect(all).toEqual([]);
+  });
+
   it("returns safe methods and membership details with bounded account, filter and membership pagination", async () => {
     const adminId = (await req(admin, "/api/session")).value.user.id;
     for (let i = 0; i < 205; i++) {

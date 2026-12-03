@@ -126,20 +126,18 @@ export function UserAdministration({
     if (busy) return;
     const form = event.currentTarget,
       data = new FormData(form);
+    const projectId = data.get("project");
     setBusy(true);
     setError("");
     setNotice("");
     void mutation("/api/users", "POST", {
-      name: data.get("name"),
       email: data.get("email"),
       password: data.get("password"),
-      role: "member",
+      ...(projectId ? { projectAccess: { projectId, role: data.get("projectRole") } } : {}),
     })
       .then(() => {
         form.reset();
-        setNotice(
-          "Member account created. Share the initial password privately. Administrator access requires a separate promotion.",
-        );
+        setNotice("Member added. Share the dashboard link and sign-in details privately.");
         refresh();
       })
       .catch((problem: Error) => setError(problem.message))
@@ -222,6 +220,49 @@ export function UserAdministration({
           evidence workflows remain available.
         </p>
       )}
+      <details>
+        <summary>Add member</summary>
+        <form className="vg-settings-form" onSubmit={create}>
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="username" required maxLength={254} />
+          </label>
+          <label>
+            Initial password
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={256}
+              required
+            />
+          </label>
+          {projects.length > 0 && (
+            <>
+              <label>
+                Project
+                <select name="project" required>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>{project.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Project access
+                <select name="projectRole" defaultValue="viewer">
+                  <option value="viewer">Viewer — view reports</option>
+                  <option value="reviewer">Reviewer — review changes</option>
+                  <option value="maintainer">Maintainer — configure and run checks</option>
+                </select>
+              </label>
+            </>
+          )}
+          <button className="vg-button" disabled={busy || !directory?.administrationAvailable}>
+            Add member
+          </button>
+        </form>
+      </details>
       <form className="vg-settings-form" onSubmit={search}>
         <label>
           Search accounts
@@ -464,37 +505,6 @@ export function UserAdministration({
           )}
         </section>
       )}
-      <details>
-        <summary>Create a password member account</summary>
-        <p>
-          Use invitations for Google onboarding. Password accounts are created as members, with no
-          project access until explicitly assigned.
-        </p>
-        <form className="vg-settings-form" onSubmit={create}>
-          <label>
-            Name
-            <input name="name" required maxLength={120} />
-          </label>
-          <label>
-            Email
-            <input name="email" type="email" autoComplete="username" required maxLength={254} />
-          </label>
-          <label>
-            Initial password
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={12}
-              maxLength={256}
-              required
-            />
-          </label>
-          <button className="vg-button" disabled={busy || !directory?.administrationAvailable}>
-            Create member account
-          </button>
-        </form>
-      </details>
     </section>
   );
 }

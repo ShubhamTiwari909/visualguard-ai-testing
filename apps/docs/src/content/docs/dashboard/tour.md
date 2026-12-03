@@ -175,7 +175,7 @@ Viewers can read the policy and run assessments. Details: [Evaluate a visual pol
 | **Your sign-in methods** | Shows whether Google is linked, with **Link Google account**                                                                                       | Login mode                                     |
 | **Invitations**          | Create a one-time link for one person, one project and one role; **Cancel** or **Replace link**                                                    | Login mode, administrators                     |
 | **Your password**        | **Change password** for password accounts                                                                                                          | Login mode                                     |
-| **Workspace accounts**   | Search accounts, **Manage** a person, disable, restore, promote, demote, revoke sessions and reset passwords; **Create a password member account** | Login mode, administrators                     |
+| **Workspace accounts**   | **Add member** with email, password and project access. Search accounts or select **Manage** for account actions. | Login mode, administrators                     |
 | **Project access**       | Pick a project, **Edit project name & ID**, **Grant access** with a **Project role**, and **Remove** members                                       | Maintainers of that project and administrators |
 | **Upload credentials**   | Create a named upload token (**Expires in days**, 1 to 90) and **Revoke** tokens. Runner credentials appear here too                               | Maintainers of that project and administrators |
 

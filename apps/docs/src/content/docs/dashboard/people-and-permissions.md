@@ -38,12 +38,15 @@ Administrators can search/filter users, inspect details, manage roles, disable/r
 
 Upload tokens are separate, project-scoped publishing credentials. They cannot create projects, manage users or browse general dashboard history. In feature releases, they can retrieve their project's indexed approved references and perform scoped policy operations. Local-owner access and login-mode localhost are different: login-mode publishing still needs a token.
 
-## Invite and verify a teammate
+## Add a password member
+
+In **People & integrations → Workspace accounts**, open **Add member**. Enter the email address and initial password, then select the project and access level. The member can sign in immediately with those details. Share the dashboard link and password privately. Use **Project access** to add access to other projects or change it later.
+
+## Invite a teammate through Google or company sign-in
 
 In **People & integrations**:
 
-- Create password member accounts when appropriate, then assign project access.
-- For Google onboarding, create an invitation for an email, project, role and expiry. Copy/share the one-time link privately; the dashboard does not send invitation emails.
+- With an identity provider configured, create an invitation for an email, project, role and expiry. Copy/share the one-time link privately; the dashboard does not send invitation emails.
 - Open the link in a separate browser profile, verify the invited account, inspect the grant, and explicitly accept. Opening a link alone grants nothing. Existing accounts can prove ownership and accept without changing their account ID.
 - Confirm Viewer can read assigned evidence, Reviewer can discuss/decide visual changes, and Maintainer can manage project access/tokens/baselines/policies. Workspace administrators manage the installation.
 - Test cancel/replace/expiry, an incorrect recipient and an unrelated project. New identities cannot bypass invite-only admission.

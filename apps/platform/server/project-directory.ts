@@ -6,7 +6,7 @@ import type {
   StateStore,
 } from "./storage-contracts.js";
 import { PlatformError } from "./errors.js";
-import type { ProjectGuard } from "./invitations.js";
+import type { ProjectGuard } from "./project-access-guard.js";
 import { randomUUID } from "node:crypto";
 import { prepareBaselineRun, type BaselineRunGuard } from "./baseline-guards.js";
 import { projectId } from "./validation.js";

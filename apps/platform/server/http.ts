@@ -4,7 +4,7 @@ import { PlatformError } from "./errors.js";
 import type { PlatformRepository, StateStore } from "./storage-contracts.js";
 import { AuthService, MemoryStateStore, type ProjectRole } from "./auth.js";
 import { z } from "zod";
-import { artifactPath } from "./validation.js";
+import { artifactPath, projectId } from "./validation.js";
 import { RUN_STATUSES, type RunFilters, type RunStatus } from "../shared/contracts.js";
 import { body, json, readBytes } from "./transport.js";
 import { Uploads, UPLOAD_CHUNK_BYTES } from "./uploads.js";
@@ -20,6 +20,7 @@ import { PolicyGitHub } from "./policy-github.js";
 import { ProjectTests } from "./project-tests.js";
 import { TestExecutions } from "./test-executions.js";
 import { BuiltInRunner } from "./built-in-runner.js";
+import { prepareProjectAccess } from "./project-access-guard.js";
 
 function integer(value: string | null, fallback: number, min: number, max: number): number {
   if (value === null) return fallback;
@@ -599,12 +600,23 @@ export function createApi(
         if (request.method === "POST") {
           const input = z
             .object({
-              email: z.string(),
-              password: z.string(),
-              name: z.string(),
+              email: z.string().max(254),
+              password: z.string().max(256),
+              name: z.string().optional(),
               role: z.enum(["admin", "member"]).optional(),
+              projectAccess: z
+                .object({
+                  projectId: z.string().transform(projectId),
+                  role: z.enum(["viewer", "reviewer", "maintainer"]),
+                })
+                .strict()
+                .optional(),
             })
             .parse(await body(request));
+          if (input.projectAccess && auth.mode === "login") {
+            input.projectAccess.projectId = await repository.resolveProjectId(input.projectAccess.projectId);
+            await prepareProjectAccess(auth.state, repository, input.projectAccess.projectId);
+          }
           const user = await auth.createManagedUser(actor, input);
           if (auth.mode === "local") await auth.audit(actor, "user.created", { userId: user.id });
           json(response, 201, user);

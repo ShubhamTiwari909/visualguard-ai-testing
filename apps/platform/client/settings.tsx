@@ -119,14 +119,16 @@ export function Settings({ projects, onUpdated }: { projects: Project[]; onUpdat
         </p>
       )}
       <Profile session={session} />
-      {session.access === "login" && <AccountIdentity />}
-      {session.access === "login" && session.user?.admin && (
+      {session.access === "login" && session.oidc && <AccountIdentity />}
+      {session.access === "login" && session.oidc && session.user?.admin && (
         <InvitationSettings projects={projects} />
       )}
       {session.access === "login" && (
         <section className="vg-panel vg-settings-section">
           <h2>Your password</h2>
-          <p className="vg-muted">Company-login passwords are managed by your identity provider.</p>
+          {session.oidc && (
+            <p className="vg-muted">Company-login passwords are managed by your identity provider.</p>
+          )}
           <form
             className="vg-settings-form"
             onSubmit={(event) => {

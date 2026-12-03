@@ -5,6 +5,7 @@ import { PlatformError } from "./errors.js";
 import { Identities, type ExternalIdentity } from "./identities.js";
 import type { Actor, Membership, ProjectRole, User } from "./auth.js";
 import type { PlatformRepository, StateRecord, StateStore } from "./storage-contracts.js";
+import { prepareProjectAccess, touchProject, type ProjectGuard } from "./project-access-guard.js";
 
 export const normalizeEmail = (value: string) => {
   const email = value.trim().toLowerCase();
@@ -35,10 +36,6 @@ export interface JoinProof {
   authVersion?: number;
   sessionId?: string;
 }
-export interface ProjectGuard {
-  status: "active" | "deleting";
-  operation?: string;
-}
 const pendingKey = (email: string, project: string) => sha256(JSON.stringify([email, project]));
 const conflict = () => new PlatformError(409, "Invitation changed; refresh and retry");
 export const safeInvitation = (row: StateRecord<Invitation>) => {
@@ -53,14 +50,6 @@ export const safeInvitation = (row: StateRecord<Invitation>) => {
         : value.status,
   };
 };
-
-/** The guard is written by acceptance AND every ProjectDirectory deletion path. */
-export async function touchProject(store: StateStore, id: string) {
-  const guard = await store.get<ProjectGuard>("invitation-projects", id);
-  if (!guard || guard.value.status !== "active")
-    throw new PlatformError(410, "Project is unavailable");
-  if (!(await store.replace("invitation-projects", guard))) throw conflict();
-}
 
 export class Invitations {
   private identities: Identities;
@@ -92,13 +81,7 @@ export class Invitations {
     }
   }
   async prepareProject(id: string) {
-    // Initialize BEFORE reading evidence: a concurrent deletion must observe the same guard.
-    await this.state.create<ProjectGuard>("invitation-projects", id, { status: "active" });
-    if (
-      !(await this.repository.projects([id])).length ||
-      (await this.repository.isDeletedProject(id))
-    )
-      throw new PlatformError(410, "Project is unavailable");
+    await prepareProjectAccess(this.state, this.repository, id);
   }
   private async admin(store: StateStore, actor: Actor) {
     if (!actor.admin || actor.credentialId || !actor.sessionId)

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PlatformError } from "./errors.js";
 import type { Actor, Membership, User } from "./auth.js";
 import type { StateRecord, StateStore } from "./storage-contracts.js";
+import { touchProject } from "./project-access-guard.js";
 
 export interface AdministratorProof {
   userId: string;
@@ -189,14 +190,21 @@ export class Administration {
       administrationAvailable: await this.available(),
     };
   }
-  async createMember(actor: Actor, user: User) {
+  async createMember(actor: Actor, user: User, access?: Pick<Membership, "projectId" | "role">) {
     if (user.role !== "member")
       throw new PlatformError(400, "Create a member first, then explicitly promote that account");
     return this.transaction(async (store) => {
       await this.authority(store, actor);
+      if (access) await touchProject(store, access.projectId);
       if (!(await store.create("users", user.id, user)))
         throw new PlatformError(409, "An account with this email already exists");
       await this.audit(store, actor.id, "user.created", { userId: user.id, role: "member" });
+      if (access) {
+        const membership: Membership = { ...access, userId: user.id };
+        if (!(await store.create("memberships", `${user.id}:${access.projectId}`, membership)))
+          throw changed();
+        await this.audit(store, actor.id, "membership.changed", { ...membership });
+      }
       return publicAccount({ id: user.id, value: user, version: 1 });
     });
   }
