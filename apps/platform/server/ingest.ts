@@ -3,11 +3,11 @@ import { constants } from "node:fs";
 import { open, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import type { RunManifest, Status } from "../../../packages/visualguard/src/core/types.js";
-import type { ArtifactDescriptor, RunMetadata, RunStatus } from "../shared/contracts.js";
+import type { ArtifactDescriptor, RunDetail, RunMetadata, RunStatus } from "../shared/contracts.js";
 import type { ArtifactStore } from "./artifacts.js";
 import { sha256 } from "./artifacts.js";
 import { PlatformError } from "./errors.js";
-import type { PlatformRepository } from "./storage-contracts.js";
+import type { ExecutionPublication, PlatformRepository } from "./storage-contracts.js";
 import { artifactPath, parseManifest, parseMetadata } from "./validation.js";
 
 export const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
@@ -68,6 +68,7 @@ export async function publishRun(
     metadata: RunMetadata;
     artifacts: ArtifactDescriptor[];
     actorId?: string;
+    execution?: ExecutionPublication;
   },
 ) {
   const manifest = parseManifest(input.manifest);
@@ -104,7 +105,7 @@ export async function publishRun(
     ? "incomplete"
     : (statuses.find((value) => summary[value] > 0) ?? "incomplete");
   const digest = sha256(canonical({ envelopeVersion: 1, manifest, metadata, artifacts }));
-  return repository.insertRun({
+  const run: Omit<RunDetail, "id"> = {
     envelopeVersion: 1,
     projectId: input.projectId,
     engineRunId: manifest.id,
@@ -123,7 +124,8 @@ export async function publishRun(
     jobCount: manifest.jobs.length,
     manifest,
     artifacts,
-  });
+  };
+  return repository.insertRun(run, undefined, input.execution);
 }
 
 export function completeness(manifest: RunManifest): string[] {
@@ -170,7 +172,7 @@ export async function readRunFile(root: string, path: string, limit: number): Pr
 export async function importRun(
   repository: PlatformRepository,
   store: ArtifactStore,
-  input: { projectId: string; runDir: string; metadata: RunMetadata },
+  input: { projectId: string; runDir: string; metadata: RunMetadata; execution?: ExecutionPublication },
 ) {
   const root = await realpath(input.runDir);
   const manifest = parseManifest(
@@ -195,5 +197,6 @@ export async function importRun(
     manifest,
     metadata,
     artifacts,
+    execution: input.execution,
   });
 }

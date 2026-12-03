@@ -62,6 +62,7 @@ export function ProjectTestControls({
   const [viewports, setViewports] = useState(JSON.stringify(defaults.viewports, null, 2));
   const [execution, setExecution] = useState<ProjectTestExecution | null>(null);
   const [builtIn, setBuiltIn] = useState(false),
+    [cloudRunJob, setCloudRunJob] = useState(false),
     [online, setOnline] = useState(false),
     [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false),
@@ -92,6 +93,7 @@ export function ProjectTestControls({
           execution: ProjectTestExecution | null;
           runnerOnline: boolean;
           builtInRunner?: boolean;
+          cloudRunJob?: boolean;
         }>(`${path}/test-execution`, abort.signal);
         if (abort.signal.aborted) return;
         if (
@@ -104,6 +106,7 @@ export function ProjectTestControls({
         setExecution(status.execution);
         setOnline(status.runnerOnline);
         setBuiltIn(Boolean(status.builtInRunner));
+        setCloudRunJob(Boolean(status.cloudRunJob));
       } catch (problem) {
         if (!abort.signal.aborted)
           setError(problem instanceof Error ? problem.message : "Unable to read test status");
@@ -136,7 +139,11 @@ export function ProjectTestControls({
         <div>
           <h3>Visual test</h3>
           <p>
-            {online ? "Runner connected" : builtIn ? "Runs on this dashboard" : "Runner offline"} ·{" "}
+            {online
+              ? "Runner connected"
+              : cloudRunJob
+                ? "Runs in Cloud Run Jobs"
+                : builtIn ? "Runs on this dashboard" : "Runner offline"} ·{" "}
             {settings
               ? `Configuration v${settings.version}`
               : "Configure this project's test settings"}
@@ -154,7 +161,7 @@ export function ProjectTestControls({
             <button
               className="vg-button vg-button-primary"
               disabled={
-                !loaded || !settings || !(online || builtIn) || active || dirty || Boolean(pending)
+                !loaded || !settings || !(online || builtIn || cloudRunJob) || active || dirty || Boolean(pending)
               }
               onClick={() =>
                 void act("run", async () => {

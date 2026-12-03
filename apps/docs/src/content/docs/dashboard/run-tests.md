@@ -53,6 +53,7 @@ You should see the **PROJECT** panel. Its **Visual test** line shows who will ca
 | Status text                | What it means for Run test                   |
 | -------------------------- | -------------------------------------------- |
 | **Runs on this dashboard** | The built-in runner will capture             |
+| **Runs in Cloud Run Jobs** | A scheduled Cloud Run Job will capture      |
 | **Runner connected**       | A private runner will capture                |
 | **Runner offline**         | Nobody can capture. **Run test** is disabled |
 
@@ -116,6 +117,8 @@ Capacity is reserved before saving a request, so simultaneous requests from diff
 - A single test stops after 15 minutes.
 - Tests capture with Chromium, one page at a time.
 - The built-in runner works in a temporary folder on the dashboard host and deletes it after each test. A capture that fails before evidence is stored may leave no saved run; inspect the failure and request a new test. A completed run with visual regressions is still saved.
+
+In [Cloud Run Job mode](/deployment/cloud-run/#run-checks-in-a-separate-cloud-run-job), a scheduled worker can reclaim a check after its lease expires. The status stays active while waiting for recovery, and the same check can make up to three capture attempts. If a report is already saved, the worker links it to the existing check without capturing again.
 
 ## Where the built-in runner works
 

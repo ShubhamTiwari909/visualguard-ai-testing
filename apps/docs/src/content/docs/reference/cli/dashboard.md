@@ -97,6 +97,18 @@ visualguard dashboard runner --help
 | `--poll <milliseconds>`  | `"3000"` | Polling interval (1000–30000)                         |
 | `--work-dir <directory>` | not set  | Private directory for runner evidence                 |
 
+## visualguard dashboard cloud-run-job
+
+Process one dashboard check as a Cloud Run Job
+
+```sh
+visualguard dashboard cloud-run-job --help
+```
+
+| Option              | Default | Meaning                                      |
+| ------------------- | ------- | -------------------------------------------- |
+| `--env-file <file>` | not set | Load worker environment settings from a file |
+
 ## visualguard dashboard policy
 
 Assess visual regression policy and reconcile exact-revision GitHub checks

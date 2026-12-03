@@ -5,6 +5,7 @@ import { sha256 } from "./artifacts.js";
 import { PlatformError } from "./errors.js";
 import type { ProjectTestConfig, ProjectTestExecution } from "../shared/project-tests.js";
 import { ProjectTests } from "./project-tests.js";
+import { CLOUD_RUN_REPORTS, cloudRunReportKey, type StateRecord } from "./storage-contracts.js";
 
 export const executionRequest = z
   .object({
@@ -45,6 +46,7 @@ interface Execution extends ProjectTestExecution {
   leaseHash?: string;
   leaseExpiresAt?: string;
   acknowledged?: boolean;
+  cloudAttempts?: number;
 }
 const publicExecution = (job: Execution): ProjectTestExecution => ({
   id: job.id,
@@ -70,13 +72,15 @@ export interface BuiltInExecutor {
   start(project: string, release: () => void): void;
 }
 const BUILT_IN_ID = "built-in";
+export const CLOUD_RUN_JOB_ID = "cloud-run-job";
+const CLOUD_RUN_MAX_ATTEMPTS = 3;
 
 export class TestExecutions {
   builtIn?: BuiltInExecutor;
-  constructor(readonly tests: ProjectTests) {}
+  constructor(readonly tests: ProjectTests, private cloudRunJob = false) {}
   private async current(project: string) {
     const row = await this.tests.state.get<Execution>("project-test-executions", project);
-    if (row && expired(row.value)) {
+    if (row && row.value.cloudAttempts === undefined && expired(row.value)) {
       const next: Execution = {
         ...row.value,
         status: "failed",
@@ -109,6 +113,7 @@ export class TestExecutions {
       execution: row ? publicExecution(row.value) : null,
       runnerOnline: online,
       builtInRunner: Boolean(this.builtIn?.enabled),
+      ...(this.cloudRunJob ? { cloudRunJob: true } : {}),
     };
   }
   async request(actor: Actor, project: string, raw: unknown) {
@@ -122,9 +127,12 @@ export class TestExecutions {
     if (current && ["queued", "running"].includes(current.value.status))
       throw new PlatformError(409, "This project already has an active test");
     const privateRunner = (await this.status(actor, project)).runnerOnline;
-    const builtIn = !privateRunner && this.builtIn?.enabled ? this.builtIn : undefined;
-    if (!privateRunner && !builtIn)
+    const cloudJob = !privateRunner && this.cloudRunJob;
+    const builtIn = !privateRunner && !cloudJob && this.builtIn?.enabled ? this.builtIn : undefined;
+    if (!privateRunner && !builtIn && !cloudJob)
       throw new PlatformError(409, "Connect a runner for this project before running a test");
+    if (await this.publishedCloudRun(project, input.id))
+      throw new PlatformError(409, "This test execution already published a report");
     const release = builtIn?.reserve();
     if (builtIn && !release)
       throw new PlatformError(409, "The dashboard is running another test; try again shortly");
@@ -135,6 +143,7 @@ export class TestExecutions {
       config: structuredClone(settings.config),
       status: "queued",
       requestedAt: new Date().toISOString(),
+      ...(cloudJob ? { cloudAttempts: 0 } : {}),
     };
     try {
       const saved = current
@@ -173,7 +182,7 @@ export class TestExecutions {
     return id;
   }
   private async seen(project: string, runnerId: string) {
-    if (runnerId === BUILT_IN_ID) return;
+    if (runnerId === BUILT_IN_ID || runnerId === CLOUD_RUN_JOB_ID) return;
     const heartbeat = await this.tests.state.get("project-runner-heartbeats", project);
     const value = { credentialId: runnerId, seenAt: new Date().toISOString() };
     if (heartbeat)
@@ -183,15 +192,66 @@ export class TestExecutions {
   async claim(project: string, runnerId: string) {
     await this.seen(project, runnerId);
     const row = await this.current(project);
-    if (!row || row.value.status !== "queued") return null;
+    if (!row || row.value.status !== "queued" || row.value.cloudAttempts !== undefined) return null;
+    return this.takeLease(project, runnerId, row);
+  }
+  private async publishedCloudRun(project: string, id: string) {
+    const report = await this.tests.state.get<{ runId: string }>(
+      CLOUD_RUN_REPORTS,
+      cloudRunReportKey(project, id),
+    );
+    return report?.value.runId;
+  }
+  async claimCloudRunJob() {
+    const namespace = "project-test-executions";
+    let after: string | undefined;
+    for (;;) {
+      const rows = await this.tests.state.list<Execution>(namespace, "", 100, after);
+      for (const row of rows) {
+        const { cloudAttempts, status, id } = row.value;
+        if (
+          cloudAttempts === undefined ||
+          !(status === "queued" || (status === "running" && expired(row.value)))
+        )
+          continue;
+        const runId = await this.publishedCloudRun(row.id, id);
+        if (!runId && cloudAttempts >= CLOUD_RUN_MAX_ATTEMPTS) {
+          await this.tests.state.replace(namespace, {
+            ...row,
+            value: {
+              ...row.value,
+              status: "failed",
+              finishedAt: new Date().toISOString(),
+              error: "Cloud Run Job ran out of retry attempts. Check the job logs and request a new test.",
+            },
+          });
+          continue;
+        }
+        const job = await this.takeLease(row.id, CLOUD_RUN_JOB_ID, row, {
+          cloudAttempts: cloudAttempts + (runId ? 0 : 1),
+          progress: undefined,
+        });
+        if (job) return { job, runId };
+      }
+      if (rows.length < 100) return null;
+      after = rows.at(-1)!.id;
+    }
+  }
+  private async takeLease(
+    project: string,
+    runnerId: string,
+    row: StateRecord<Execution>,
+    changes?: Pick<Execution, "cloudAttempts" | "progress">,
+  ) {
     const lease = randomBytes(32).toString("hex");
     const job: Execution = {
       ...row.value,
+      ...changes,
       status: "running",
       runnerId,
       leaseHash: sha256(lease),
       leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
-      startedAt: new Date().toISOString(),
+      startedAt: row.value.startedAt ?? new Date().toISOString(),
     };
     if (!(await this.tests.state.replace("project-test-executions", { ...row, value: job })))
       return null;
@@ -203,6 +263,7 @@ export class TestExecutions {
       !row ||
       row.value.id !== input.id ||
       row.value.status !== "running" ||
+      expired(row.value) ||
       row.value.runnerId !== runnerId ||
       row.value.leaseHash !== sha256(input.lease)
     )
@@ -210,30 +271,35 @@ export class TestExecutions {
     return row;
   }
   async heartbeat(project: string, runnerId: string, raw: unknown) {
-    const input = executionHeartbeat.parse(raw),
-      row = await this.leased(project, runnerId, input);
-    const previous = row.value.progress;
-    if (
-      input.progress &&
-      previous &&
-      (input.progress.completedJobs < previous.completedJobs ||
-        (previous.totalJobs > 0 && input.progress.totalJobs !== previous.totalJobs) ||
-        (previous.stage === "finalizing" && input.progress.stage !== "finalizing") ||
-        (previous.stage === "uploading" &&
-          !["uploading", "finalizing"].includes(input.progress.stage)))
-    )
-      throw new PlatformError(409, "Test progress is older than the current execution");
-    const value = {
-      ...row.value,
-      leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
-      ...(input.progress
-        ? { progress: { ...input.progress, updatedAt: new Date().toISOString() } }
-        : {}),
-    };
-    if (!(await this.tests.state.replace("project-test-executions", { ...row, value })))
-      throw new PlatformError(409, "Test lease changed");
-    await this.seen(project, runnerId);
-    return { ok: true };
+    const input = executionHeartbeat.parse(raw);
+    // Publication advances the execution version even while the same worker owns its lease.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const row = await this.leased(project, runnerId, input);
+      const previous = row.value.progress;
+      if (
+        input.progress &&
+        previous &&
+        (input.progress.completedJobs < previous.completedJobs ||
+          (previous.totalJobs > 0 && input.progress.totalJobs !== previous.totalJobs) ||
+          (previous.stage === "finalizing" && input.progress.stage !== "finalizing") ||
+          (previous.stage === "uploading" &&
+            !["uploading", "finalizing"].includes(input.progress.stage)))
+      )
+        throw new PlatformError(409, "Test progress is older than the current execution");
+      const value = {
+        ...row.value,
+        leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+        ...(input.progress
+          ? { progress: { ...input.progress, updatedAt: new Date().toISOString() } }
+          : {}),
+      };
+      if (await this.tests.state.replace("project-test-executions", { ...row, value })) {
+        await this.seen(project, runnerId);
+        return { ok: true };
+      }
+      if (runnerId !== CLOUD_RUN_JOB_ID) break;
+    }
+    throw new PlatformError(409, "Test lease changed");
   }
   async complete(project: string, runnerId: string, raw: unknown) {
     const input = executionCompletion.parse(raw);
@@ -249,7 +315,10 @@ export class TestExecutions {
     )
       return publicExecution(previous.value);
     const row = await this.leased(project, runnerId, input);
-    if (input.runId) {
+    if (input.runId && runnerId === CLOUD_RUN_JOB_ID) {
+      if (input.runId !== await this.publishedCloudRun(project, input.id))
+        throw new PlatformError(409, "Run does not belong to this project execution");
+    } else if (input.runId) {
       const run = await this.tests.repository.getRun(input.runId);
       if (run.projectId !== project || run.metadata.deployment !== input.id)
         throw new PlatformError(409, "Run does not belong to this project execution");
@@ -273,7 +342,7 @@ export class TestExecutions {
     if (!(await this.tests.state.replace("project-test-executions", { ...row, value })))
       throw new PlatformError(409, "Execution changed before completion");
     const owner =
-      runnerId === BUILT_IN_ID
+      runnerId === BUILT_IN_ID || runnerId === CLOUD_RUN_JOB_ID
         ? undefined
         : await this.tests.state.get<UploadToken>("tokens", runnerId);
     await this.tests.auth

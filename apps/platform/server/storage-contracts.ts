@@ -6,6 +6,15 @@ import type {
   RunPage,
 } from "../shared/contracts.js";
 
+export const CLOUD_RUN_REPORTS = "cloud-run-test-reports";
+export const cloudRunReportKey = (projectId: string, executionId: string) =>
+  `${projectId}:${executionId}`;
+
+export interface ExecutionPublication {
+  id: string;
+  leaseHash: string;
+}
+
 export interface EvidenceRepository {
   isDeletedProject(id: string): Promise<boolean>;
   ensureProject(id: string, name: string): Promise<{ project: Project; created: boolean }>;
@@ -16,6 +25,7 @@ export interface EvidenceRepository {
   insertRun(
     run: Omit<RunDetail, "id">,
     preserveId?: string,
+    execution?: ExecutionPublication,
   ): Promise<{ run: RunDetail; duplicate: boolean }>;
   runs(filters: RunFilters, allowed?: string[]): Promise<RunPage>;
   deleteRun(id: string, expectedProject?: string): Promise<DeletionResult>;

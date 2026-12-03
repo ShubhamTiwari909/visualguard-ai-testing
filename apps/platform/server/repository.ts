@@ -13,7 +13,12 @@ import type {
   RunPage,
   StoredRun,
 } from "../shared/contracts.js";
-import type { EvidenceRepository } from "./storage-contracts.js";
+import {
+  CLOUD_RUN_REPORTS,
+  cloudRunReportKey,
+  type EvidenceRepository,
+  type ExecutionPublication,
+} from "./storage-contracts.js";
 import { ProjectDirectory } from "./project-directory.js";
 import { SqlStateStore } from "./state.js";
 
@@ -93,6 +98,7 @@ class SqlEvidenceRepository implements EvidenceRepository {
   async insertRun(
     run: Omit<RunDetail, "id">,
     preserveId?: string,
+    execution?: ExecutionPublication,
   ): Promise<{ run: RunDetail; duplicate: boolean }> {
     return this.db.transaction(async (sql) => {
       const [project] = await sql.query("SELECT id FROM vg_projects WHERE id=?", [run.projectId]);
@@ -128,6 +134,36 @@ class SqlEvidenceRepository implements EvidenceRepository {
           }
         }
       }
+      if (execution) {
+        // Lock the execution row through publication. A replacement worker must wait until
+        // the report and its durable pointer have committed together.
+        const [row] = await sql.query<{ value: string }>(
+          "UPDATE vg_state SET value=value WHERE namespace='project-test-executions' AND id=? RETURNING value",
+          [run.projectId],
+        );
+        const current = row && JSON.parse(row.value);
+        if (
+          current?.id !== execution.id ||
+          run.metadata.deployment !== execution.id ||
+          current.status !== "running" ||
+          current.cloudAttempts === undefined ||
+          current.leaseHash !== execution.leaseHash ||
+          !(Date.parse(current.leaseExpiresAt) > Date.now())
+        )
+          throw new PlatformError(409, "Test lease expired or belongs to another runner");
+        const [published] = await sql.query<{ value: string }>(
+          "SELECT value FROM vg_state WHERE namespace=? AND id=?",
+          [CLOUD_RUN_REPORTS, cloudRunReportKey(run.projectId, execution.id)],
+        );
+        if (published) {
+          const [existing] = await sql.query<{ document: string }>(
+            "SELECT document FROM vg_runs WHERE id=?",
+            [JSON.parse(published.value).runId],
+          );
+          if (!existing) throw new PlatformError(409, "The report for this execution was deleted");
+          return { run: JSON.parse(existing.document) as RunDetail, duplicate: true };
+        }
+      }
       const document: RunDetail = { ...run, id: preserveId ?? randomUUID() };
       const searchable = runSearchText(run);
       const inserted = await sql.query(
@@ -149,6 +185,7 @@ class SqlEvidenceRepository implements EvidenceRepository {
         ],
       );
       if (!inserted.length) {
+        if (execution) throw new PlatformError(409, "This engine run ID was already published");
         const [existing] = await sql.query<{ document: string; digest: string }>(
           "SELECT document, digest FROM vg_runs WHERE project_id=? AND engine_run_id=?",
           [run.projectId, run.engineRunId],
@@ -165,6 +202,18 @@ class SqlEvidenceRepository implements EvidenceRepository {
           "INSERT INTO vg_jobs(run_id, id, route, viewport, status) VALUES(?, ?, ?, ?, ?)",
           [document.id, job.id, job.route, job.viewport, job.status],
         );
+      if (execution) {
+        await sql.query("INSERT INTO vg_state(namespace, id, value, version) VALUES(?, ?, ?, 1)", [
+          CLOUD_RUN_REPORTS,
+          cloudRunReportKey(run.projectId, execution.id),
+          JSON.stringify({ runId: document.id }),
+        ]);
+        // A concurrent recovery read may have observed the execution before this commit.
+        await sql.query(
+          "UPDATE vg_state SET version=version+1 WHERE namespace='project-test-executions' AND id=?",
+          [run.projectId],
+        );
+      }
       return { run: document, duplicate: false };
     });
   }
@@ -204,6 +253,11 @@ class SqlEvidenceRepository implements EvidenceRepository {
     if (project || runId)
       await sql.query("DELETE FROM vg_state WHERE namespace='reviews' AND id LIKE ? ESCAPE '!'", [
         project ? `${escape(project)}:%` : `%:${escape(runId!)}:%`,
+      ]);
+    if (project)
+      await sql.query("DELETE FROM vg_state WHERE namespace=? AND id LIKE ? ESCAPE '!'", [
+        CLOUD_RUN_REPORTS,
+        `${escape(project)}:%`,
       ]);
     const rows = await sql.query<{ namespace: string; id: string; value: string }>(
       "SELECT namespace, id, value FROM vg_state WHERE namespace IN ('memberships', 'tokens', 'uploads')",

@@ -5,6 +5,11 @@ import { Repository } from "./repository.js";
 import { SqlStateStore } from "./state.js";
 import { openObjectBucket } from "./object-storage.js";
 
+export function requireCloudRunPostgres(env: NodeJS.ProcessEnv) {
+  if (!/^postgres(?:ql)?:\/\//.test(env.VISUALGUARD_DATABASE_URL ?? env.DATABASE_URL ?? ""))
+    throw new Error("Cloud Run Job recovery requires a shared PostgreSQL database");
+}
+
 export async function openPlatform(env: NodeJS.ProcessEnv = process.env) {
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (major! < 22 || (major === 22 && minor! < 12))

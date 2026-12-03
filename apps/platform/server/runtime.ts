@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile, cp, mkdir, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openPlatform } from "./config.js";
+import { openPlatform, requireCloudRunPostgres } from "./config.js";
 import { createApi } from "./http.js";
 import { builtInRunnerEnabled } from "./built-in-runner.js";
 
@@ -18,12 +18,15 @@ export async function createDashboardHandler(options: RuntimeOptions = {}) {
   };
   if ((env.VERCEL || env.K_SERVICE) && !(env.VISUALGUARD_DATABASE_URL || env.DATABASE_URL))
     throw new Error("Cloud Run and Vercel require VISUALGUARD_DATABASE_URL for persistent data");
+  const cloudRunJob = env.VISUALGUARD_CLOUD_RUN_JOB === "on";
+  if (cloudRunJob) requireCloudRunPostgres(env);
   const platform = await openPlatform(env);
   try {
     const api = createApi(platform.repository, platform.store, {
       state: platform.state,
       env,
       builtInRunner: builtInRunnerEnabled(env),
+      cloudRunJob,
     });
     await api.ready;
     const handle = async (request: IncomingMessage, response: ServerResponse) => {

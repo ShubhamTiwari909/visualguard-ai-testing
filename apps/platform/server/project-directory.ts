@@ -1,5 +1,10 @@
 import type { Project, RunDetail, RunFilters } from "../shared/contracts.js";
-import type { EvidenceRepository, PlatformRepository, StateStore } from "./storage-contracts.js";
+import type {
+  EvidenceRepository,
+  ExecutionPublication,
+  PlatformRepository,
+  StateStore,
+} from "./storage-contracts.js";
 import { PlatformError } from "./errors.js";
 import type { ProjectGuard } from "./invitations.js";
 import { randomUUID } from "node:crypto";
@@ -130,7 +135,7 @@ export class ProjectDirectory implements PlatformRepository {
   renameRun(id: string, name: string, expectedVersion: number) {
     return this.evidence.renameRun(id, name, expectedVersion);
   }
-  async insertRun(run: Omit<RunDetail, "id">, preserveId?: string) {
+  async insertRun(run: Omit<RunDetail, "id">, preserveId?: string, execution?: ExecutionPublication) {
     const previousGuard = preserveId
       ? await this.names.get<BaselineRunGuard>("baseline-runs", preserveId)
       : undefined;
@@ -142,6 +147,7 @@ export class ProjectDirectory implements PlatformRepository {
     const result = await this.evidence.insertRun(
       { ...run, projectId: await this.resolveProjectId(run.projectId) },
       preserveId,
+      execution,
     );
     // A portable restore may recreate a deleted, unretained run with its original ID.
     // Only a completed deletion can be reopened; cleanup must finish before any ID reuse.

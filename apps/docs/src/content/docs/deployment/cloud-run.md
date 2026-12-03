@@ -181,6 +181,17 @@ For a custom domain, use a supported option such as an external Application Load
 
 A team using a dashboard with built-in capture deploys with the flags above and Cloud SQL. Reviewers open a project, press **Run test**, and watch progress live. The dashboard captures with its own Chromium using the reviewer's sign-in. For one app behind a VPN, they also connect a private runner, which takes priority for that project.
 
+## Run checks in a separate Cloud Run Job
+
+Use a deployment image containing the `visualguard dashboard cloud-run-job` command and Chromium on both the service and the job. Use the same shared PostgreSQL database and artifact storage settings on both. The job runs one queued check per invocation and exits. Cloud Scheduler invokes it every minute, so capture and recovery continue while the dashboard is restarting or nobody has it open.
+
+1. Create a Cloud Run Job named `visualguard-capture` with the dashboard image. Set its command override to `/app/node_modules/.bin/visualguard` and its arguments to `dashboard,cloud-run-job`. Use one task, a 20-minute task timeout, and zero Cloud Run task retries. Give it the CPU and memory needed for Chromium. VisualGuard tracks three capture attempts per check across scheduled invocations.
+2. Set `VISUALGUARD_DATABASE_URL` and, when used by the dashboard, `VISUALGUARD_ARTIFACT_STORAGE_URL` on the job. Carry over any database CA or connection settings and AI provider environment needed for captures. The job opens storage directly and needs no dashboard login secrets. Use a dedicated job service account with access to the artifact bucket and job secrets it uses.
+3. In the job's **Triggers** tab, add a Cloud Scheduler trigger with the schedule `* * * * *`. Give its scheduler service account **Cloud Run Invoker** on this job. Run the trigger once and verify that the job succeeds while the queue is empty. [Schedule Cloud Run jobs](https://docs.cloud.google.com/run/docs/execute/jobs-on-schedule)
+4. Deploy the dashboard with `VISUALGUARD_CLOUD_RUN_JOB=on`. The project should show **Runs in Cloud Run Jobs**, unless a connected private runner has priority. Keep private or VPN-only targets on a runner that can reach them. Restrict job egress and limit check configuration to trusted project Maintainers.
+
+The dashboard accepts a check before a worker picks it up. A scheduled worker can reclaim an interrupted check after its 60-second lease expires. An unfinished capture starts again with the saved configuration, the same execution ID, and the original requester. If publication already committed, recovery completes the check with the existing report. A worker whose lease expired cannot publish a replacement. Restart the dashboard during a disposable check and verify progress after reopening the project. For restart-after-save coverage, run `pnpm platform:test test/cloud-run-worker.test.ts`.
+
 ## Verify the deployment
 
 1. `curl --fail "$VG_DASHBOARD_URL/api/health"` prints `{"status":"ok"}`.

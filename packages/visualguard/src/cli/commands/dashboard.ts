@@ -94,6 +94,24 @@ export function registerDashboardCommand(program: Command) {
         process.removeListener("SIGTERM", stop);
       }
     });
+  dashboard
+    .command("cloud-run-job")
+    .description("Process one dashboard check as a Cloud Run Job")
+    .option("--env-file <file>", "Load worker environment settings from a file")
+    .action(async (options) => {
+      if (options.envFile) process.loadEnvFile(resolve(options.envFile));
+      const { runCloudJob } = await import("../../../../../apps/platform/server/cloud-run-worker.js");
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+      try {
+        await runCloudJob(process.env, controller.signal);
+      } finally {
+        process.removeListener("SIGINT", stop);
+        process.removeListener("SIGTERM", stop);
+      }
+    });
   const policy = dashboard
     .command("policy")
     .description("Assess visual regression policy and reconcile exact-revision GitHub checks");

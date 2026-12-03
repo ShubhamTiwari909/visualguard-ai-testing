@@ -71,6 +71,7 @@ export interface ApiOptions {
   env?: NodeJS.ProcessEnv;
   /** Capture dashboard-requested tests inside this process when no private runner is connected. */
   builtInRunner?: boolean;
+  cloudRunJob?: boolean;
 }
 export function createApi(
   repository: PlatformRepository,
@@ -93,9 +94,9 @@ export function createApi(
   const policies = new Policies(repository, auth.state, auth);
   const policyGitHub = new PolicyGitHub(policies);
   const projectTests = new ProjectTests(repository, auth.state, auth);
-  const testExecutions = new TestExecutions(projectTests);
+  const testExecutions = new TestExecutions(projectTests, options.cloudRunJob);
   testExecutions.builtIn = new BuiltInRunner(testExecutions, repository, store, {
-    enabled: Boolean(options.builtInRunner),
+    enabled: Boolean(options.builtInRunner) && !options.cloudRunJob,
     concurrency: Number(options.env?.VISUALGUARD_BUILT_IN_RUNNER_CONCURRENCY) || 1,
   });
   const handler = async (request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
