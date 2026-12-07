@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import { FileArtifactStore, sha256 } from "../server/artifacts.js";
 import { importRun } from "../server/ingest.js";
 import { createApi } from "../server/http.js";
 import { parseManifest } from "../server/validation.js";
-import { reportManifest } from "../client/api.js";
+import { api, loadRunPreview, reportManifest } from "../client/api.js";
 import type { RunMetadata } from "../shared/contracts.js";
 
 const PNG = Buffer.from(
@@ -385,6 +385,41 @@ describe("F01 shared evidence history", () => {
     expect((await fetch(`${base}/api/runs?status=green`)).status).toBe(400);
     expect((await fetch(`${base}/api/runs?from=2026-10-16&to=2026-10-15`)).status).toBe(400);
     expect((await fetch(`${base}/api/runs/00000000-0000-0000-0000-000000000000`)).status).toBe(404);
+  });
+
+  it("loads only the selected screenshot for a run preview", async () => {
+    const runDir = await writeRun();
+    const path = "jobs/home/candidate.png";
+    const image = Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024, 1)]);
+    await writeFile(join(runDir, path), image);
+    await writeFile(join(runDir, "jobs/home/reference.png"), Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]));
+    const { run } = await importRun(repository, store, {
+      projectId: "storefront",
+      runDir,
+      metadata: { environment: "staging" },
+    });
+    const base = await serve();
+    const originalFetch = globalThis.fetch;
+    const dashboardFetch = vi.fn((url: string, init?: RequestInit) => originalFetch(base + url, init));
+    vi.stubGlobal("fetch", dashboardFetch);
+    let preview: string | undefined;
+    try {
+      const signal = new AbortController().signal;
+      const runPath = `/api/runs/${run.id}`;
+      const detail = await api.run(run.id, signal, { preloadArtifacts: false });
+      expect(detail.manifest.jobs[0]?.captures.staging?.image).toBe(path);
+      expect(dashboardFetch.mock.calls.map(([url]) => url)).toEqual([runPath]);
+
+      preview = await loadRunPreview(detail, path, signal);
+      expect(dashboardFetch.mock.calls.map(([url]) => url)).toEqual([
+        runPath,
+        ...[0, 1, 2, 3].map((chunk) => `${runPath}/artifacts/${path}?chunk=${chunk}`),
+      ]);
+      expect(Buffer.from(await (await originalFetch(preview)).arrayBuffer()).equals(image)).toBe(true);
+    } finally {
+      if (preview) URL.revokeObjectURL(preview);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("requires a local action token and rejects cross-origin mutations", async () => {

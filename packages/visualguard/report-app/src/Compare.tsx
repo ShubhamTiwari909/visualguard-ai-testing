@@ -102,14 +102,18 @@ function Screenshot({
  * Draw highlight rectangles over changed screenshot areas. Coordinates come from the captured
  * image, so the overlay uses the same dimensions as its canvas.
  */
-function Regions({ job, focusedRegion }: { job: JobResult; focusedRegion?: number }) {
+function Regions({ job, focusedRegion, anchor = true }: {
+  job: JobResult;
+  focusedRegion?: number;
+  anchor?: boolean;
+}) {
   const canvas = canvasSize(job)!;
   return (
     <>
       {job.regions.map((region) => (
         <div
           key={region.id}
-          id={`region-box-${region.id}`}
+          id={anchor ? `region-box-${region.id}` : undefined}
           className={`pointer-events-none absolute rounded-sm border-2 border-rose-500 bg-rose-500/10 ${
             focusedRegion === region.id ? "region-flash" : ""
           }`}
@@ -177,7 +181,7 @@ export function Compare({
 
   if (mode === "side") {
     return (
-      <div className={actualSize ? "space-y-4" : "grid grid-cols-1 gap-4 md:grid-cols-2"}>
+      <div className={actualSize ? "space-y-4" : "vg-report-split"}>
         <Canvas job={job} actualSize={actualSize} label={labels.production}>
           <Screenshot
             job={job}
@@ -194,7 +198,7 @@ export function Compare({
             size={staging.size}
             alt={`${labels.staging} screenshot of ${job.route}`}
           />
-          {overlay}
+          {showRegions && <Regions job={job} focusedRegion={focusedRegion} anchor={false} />}
         </Canvas>
       </div>
     );
@@ -212,7 +216,7 @@ export function Compare({
             value={slider}
             onChange={(event) => setSlider(Number(event.target.value))}
             aria-label={`Slider position: ${labels.production} on the left, ${labels.staging} on the right`}
-            className="w-48 accent-sky-600"
+            className="min-w-0 max-w-48 flex-1 accent-sky-600"
           />
           <span>{labels.staging}</span>
         </div>
@@ -248,7 +252,7 @@ export function Compare({
             value={opacity}
             onChange={(event) => setOpacity(Number(event.target.value))}
             aria-label={`${labels.staging} opacity`}
-            className="w-48 accent-sky-600"
+            className="min-w-0 max-w-48 flex-1 accent-sky-600"
           />
           <span>{labels.staging}</span>
         </div>

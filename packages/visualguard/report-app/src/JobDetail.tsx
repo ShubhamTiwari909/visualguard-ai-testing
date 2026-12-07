@@ -51,12 +51,12 @@ const SEVERITY_STYLE: Record<Finding["severity"], string> = {
 function Findings({ findings }: { findings: Finding[] }) {
   return (
     <section aria-labelledby="findings-title">
-      <SectionTitle id="findings-title">Findings</SectionTitle>
+      <h4 id="findings-title" className="sr-only">Findings</h4>
       <ul className="space-y-1.5">
         {findings.map((finding, index) => (
           <li
             key={index}
-            className={`rounded-md border px-3 py-2 text-sm ${SEVERITY_STYLE[finding.severity]}`}
+            className={`rounded-md border px-2.5 py-2 text-xs [overflow-wrap:anywhere] ${SEVERITY_STYLE[finding.severity]}`}
           >
             <span className="mr-2 text-xs font-semibold uppercase">{finding.severity}</span>
             {finding.message}
@@ -223,97 +223,88 @@ function DeltaRow({ delta }: { delta: Delta }) {
 }
 
 /**
- * List each changed region with crops, matching elements and DOM differences. The focus
- * callback asks the comparison panel to scroll to the corresponding rectangle.
+ * Inspect the selected region's crops, matching elements and DOM differences. The focus
+ * callback also highlights the region in the full screenshot.
  */
-function Regions({
-  job,
+function RegionDetail({
+  region,
   labels,
   onFocusRegion,
 }: {
-  job: JobResult;
+  region: JobResult["regions"][number];
   labels: Record<Env, string>;
   onFocusRegion: (id: number) => void;
 }) {
   return (
-    <section aria-labelledby="regions-title">
-      <SectionTitle id="regions-title">Changed regions</SectionTitle>
-      <ol className="space-y-4">
-        {job.regions.map((region) => (
-          <li
-            key={region.id}
-            className="rounded-lg border border-slate-200 p-3 dark:border-slate-700"
-          >
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-              <span className="inline-flex size-5 items-center justify-center rounded bg-rose-500 text-xs font-bold text-white">
-                {region.id + 1}
-              </span>
-              <span className="font-medium">
-                {region.heuristic ?? `${region.diffPixels.toLocaleString()} pixels changed`}
-              </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                at {region.box.x},{region.box.y} · {region.box.width}×{region.box.height}
-              </span>
-              <button
-                type="button"
-                onClick={() => onFocusRegion(region.id)}
-                className="ml-auto rounded-md px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950"
-              >
-                Show in screenshot
-              </button>
-            </div>
-            {region.crops && (
-              <div className="grid grid-cols-3 gap-2">
-                {(["production", "staging", "diff"] as const).map((side) => (
-                  <figure key={side} className="min-w-0">
-                    <figcaption className="mb-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      {side === "diff" ? "Diff" : labels[side]}
-                    </figcaption>
-                    <img
-                      src={region.crops![side]}
-                      alt={`Region ${region.id + 1}, ${side === "diff" ? "differences" : labels[side]}`}
-                      className="checkerboard block h-auto max-h-56 max-w-full rounded object-contain ring-1 ring-slate-200 dark:ring-slate-700"
-                    />
-                  </figure>
-                ))}
-              </div>
-            )}
-            {region.elements.length > 0 && (
-              <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-                Elements:{" "}
-                {region.elements.slice(0, 3).map((element, index) => (
-                  <code
-                    key={index}
-                    className="mr-1.5 rounded bg-slate-100 px-1 font-mono dark:bg-slate-800"
-                  >
-                    {element.component ? `${element.component} · ` : ""}
-                    {element.selector}
-                  </code>
-                ))}
-              </p>
-            )}
-            {region.deltas.length > 0 && (
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-xs text-slate-500 dark:text-slate-400">
-                    <tr>
-                      <th className="px-2 py-1 font-semibold">Element</th>
-                      <th className="px-2 py-1 font-semibold">Property</th>
-                      <th className="px-2 py-1 font-semibold">{labels.production}</th>
-                      <th className="px-2 py-1 font-semibold">{labels.staging}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {region.deltas.slice(0, 12).map((delta, index) => (
-                      <DeltaRow key={index} delta={delta} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
+    <section aria-labelledby="regions-title" className="vg-report-panel p-3.5">
+      <h3 id="regions-title" className="mb-2.5 text-sm font-semibold">
+        Region {region.id + 1} · Detail
+      </h3>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-medium">
+          {region.heuristic ?? `${region.diffPixels.toLocaleString()} pixels changed`}
+        </span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          at {region.box.x},{region.box.y} · {region.box.width}×{region.box.height}
+        </span>
+        <button
+          type="button"
+          onClick={() => onFocusRegion(region.id)}
+          className="ml-auto rounded-md px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950"
+        >
+          Show in screenshot
+        </button>
+      </div>
+      {region.crops && (
+        <div className="grid grid-cols-3 gap-2">
+          {(["production", "staging", "diff"] as const).map((side) => (
+            <figure key={side} className="min-w-0">
+              <figcaption className="mb-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {side === "diff" ? "Diff" : labels[side]}
+              </figcaption>
+              <img
+                src={region.crops![side]}
+                loading="lazy"
+                alt={`Region ${region.id + 1}, ${side === "diff" ? "differences" : labels[side]}`}
+                className="vg-report-crop checkerboard"
+              />
+            </figure>
+          ))}
+        </div>
+      )}
+      {region.elements.length > 0 && (
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+          Elements:{" "}
+          {region.elements.slice(0, 3).map((element, index) => (
+            <code
+              key={index}
+              className="mr-1.5 rounded bg-slate-100 px-1 font-mono dark:bg-slate-800"
+            >
+              {element.component ? `${element.component} · ` : ""}
+              {element.selector}
+            </code>
+          ))}
+        </p>
+      )}
+      {region.deltas.length > 0 && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="px-2 py-1 font-semibold">Element</th>
+                <th className="px-2 py-1 font-semibold">Property</th>
+                <th className="px-2 py-1 font-semibold">{labels.production}</th>
+                <th className="px-2 py-1 font-semibold">{labels.staging}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {region.deltas.slice(0, 12).map((delta, index) => (
+                <DeltaRow key={index} delta={delta} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
@@ -447,22 +438,28 @@ export function JobDetail(props: JobDetailProps) {
   const labels = envLabels(manifest);
   const bothSides = Boolean(job.captures.production && job.captures.staging);
   const summary = jobSummary(job);
+  const region = job.regions.find(({ id }) => id === props.focusedRegion) ?? job.regions[0];
+  const findings = job.findings ?? [];
+  const hasFindings = findings.length > 0;
+  const hasDetails = Boolean(summary || region || hasFindings);
 
   return (
-    <article aria-labelledby="job-title" className="space-y-6">
-      <header className="space-y-2">
+    <article aria-labelledby="job-title" className="vg-report-job" data-has-details={hasDetails}>
+      <header className="vg-report-job-header space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={job.status} />
-          <h2 id="job-title" className="font-mono text-lg font-semibold break-all">
-            {job.route}
+          <h2 id="job-title" className="break-all text-2xl font-semibold tracking-tight">
+            {job.name || job.route}
           </h2>
+          <StatusBadge status={job.status} />
           <Pill>{job.viewport}</Pill>
           {job.diff && job.diff.diffPixels > 0 && (
             <Pill>{formatPercent(job.diff.diffRatio)} changed</Pill>
           )}
           {props.actions && <div className="ml-auto flex gap-2">{props.actions}</div>}
         </div>
-        {summary && <p className="text-sm text-slate-700 dark:text-slate-300">{summary}</p>}
+        {job.name && job.name !== job.route && (
+          <p className="break-all font-mono text-xs text-slate-600 dark:text-slate-300">{job.route}</p>
+        )}
         {job.captures.production?.approvedReference && (
           <p className="text-xs text-slate-600 dark:text-slate-300">
             Approved reference: {job.captures.production.approvedReference.projectId}/
@@ -486,7 +483,7 @@ export function JobDetail(props: JobDetailProps) {
             {job.quarantined.reason}. This check does not fail the run.
           </p>
         )}
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
           {(["production", "staging"] as const)
             .filter(
               (env) =>
@@ -499,7 +496,7 @@ export function JobDetail(props: JobDetailProps) {
                 href={job.urls[env]}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="hover:underline"
+                className="break-all hover:underline"
               >
                 {labels[env]}: {job.urls[env]}
               </a>
@@ -507,72 +504,93 @@ export function JobDetail(props: JobDetailProps) {
         </p>
       </header>
 
-      {job.error && (
-        <div
-          role="alert"
-          className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
-        >
-          <p className="font-semibold">The {job.error.stage} step failed</p>
-          <pre className="mt-1 font-mono text-xs whitespace-pre-wrap">{job.error.message}</pre>
-        </div>
-      )}
-
-      {job.findings && job.findings.length > 0 && <Findings findings={job.findings} />}
-      {job.analysis && <Analysis job={job} />}
-
-      <section aria-labelledby="compare-title">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h3 id="compare-title" className="sr-only">
-            Screenshots
-          </h3>
-          {bothSides && (
-            <SegmentedControl
-              label="Comparison mode"
-              value={mode}
-              onChange={props.onModeChange}
-              options={COMPARE_MODES.map((option) => ({
-                ...option,
-                disabled: option.value === "diff" && !job.diff?.image,
-              }))}
-            />
-          )}
-          <div className="ml-auto flex items-center gap-3 text-xs">
-            {job.regions.length > 0 && (
+      <div className="vg-report-evidence">
+        {job.error && (
+          <div
+            role="alert"
+            className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+          >
+            <p className="font-semibold">The {job.error.stage} step failed</p>
+            <pre className="mt-1 font-mono text-xs whitespace-pre-wrap">{job.error.message}</pre>
+          </div>
+        )}
+        <section aria-labelledby="compare-title" className="vg-report-panel p-3.5">
+          <div className="vg-report-toolbar mb-3 flex flex-wrap items-center gap-2 pb-3">
+            <h3 id="compare-title" className="sr-only">
+              Screenshots
+            </h3>
+            {bothSides && (
+              <SegmentedControl
+                label="Comparison mode"
+                value={mode}
+                onChange={props.onModeChange}
+                options={COMPARE_MODES.map((option) => ({
+                  ...option,
+                  disabled: option.value === "diff" && !job.diff?.image,
+                }))}
+              />
+            )}
+            <div className="ml-auto flex items-center gap-3 text-xs">
+              {job.regions.length > 0 && (
+                <label className="inline-flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={props.showRegions}
+                    onChange={props.onToggleRegions}
+                    className="accent-rose-500"
+                  />
+                  Regions <Kbd>r</Kbd>
+                </label>
+              )}
               <label className="inline-flex cursor-pointer items-center gap-1.5">
                 <input
                   type="checkbox"
-                  checked={props.showRegions}
-                  onChange={props.onToggleRegions}
-                  className="accent-rose-500"
+                  checked={props.actualSize}
+                  onChange={props.onToggleSize}
+                  className="accent-sky-600"
                 />
-                Regions <Kbd>r</Kbd>
+                Actual size <Kbd>z</Kbd>
               </label>
-            )}
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={props.actualSize}
-                onChange={props.onToggleSize}
-                className="accent-sky-600"
-              />
-              Actual size <Kbd>z</Kbd>
-            </label>
+            </div>
           </div>
-        </div>
-        <Compare
-          job={job}
-          manifest={manifest}
-          mode={bothSides ? mode : "side"}
-          showRegions={props.showRegions}
-          actualSize={props.actualSize}
-          focusedRegion={props.focusedRegion}
-        />
-      </section>
-
-      {job.regions.length > 0 && (
-        <Regions job={job} labels={labels} onFocusRegion={props.onFocusRegion} />
+          <Compare
+            job={job}
+            manifest={manifest}
+            mode={bothSides ? mode : "side"}
+            showRegions={props.showRegions}
+            actualSize={props.actualSize}
+            focusedRegion={props.focusedRegion}
+          />
+        </section>
+        {region && <RegionDetail region={region} labels={labels} onFocusRegion={props.onFocusRegion} />}
+        {job.analysis && <Analysis job={job} />}
+        {(job.captures.production || job.captures.staging) && <Health job={job} labels={labels} />}
+      </div>
+      {hasDetails && (
+        <aside className="vg-report-panel vg-report-findings" aria-label="Change details">
+          <h3 className="text-sm font-semibold">Change details</h3>
+          {hasFindings && <Findings findings={findings} />}
+          {!hasFindings && summary && <p className="text-sm text-slate-700 dark:text-slate-300">{summary}</p>}
+          {region && (
+            <div>
+              <h4 className="mb-2 text-xs font-semibold">Changed regions</h4>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select changed region">
+                {job.regions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="vg-report-region"
+                    aria-pressed={item.id === region.id}
+                    onClick={() => props.onFocusRegion(item.id)}
+                  >
+                    Region {item.id + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
       )}
-      {(job.captures.production || job.captures.staging) && <Health job={job} labels={labels} />}
     </article>
   );
 }

@@ -1,9 +1,9 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
 import { App as ReportApp } from "../../../packages/visualguard/report-app/src/App";
-import { formatDuration, jobSummary } from "../../../packages/visualguard/report-app/src/data";
-import { api, artifactUrl, reportManifest, releaseArtifacts } from "./api";
+import { envLabels, formatDuration, jobSummary, sortJobs } from "../../../packages/visualguard/report-app/src/data";
+import { api, artifactUrl, loadRunPreview, reportManifest, releaseArtifacts } from "./api";
 import {
   RUN_STATUSES,
   runLabel,
@@ -310,6 +310,108 @@ function ProjectForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
+function RunInspector({ run, project }: { run: StoredRun; project: string }) {
+  const [preview, setPreview] = useState<{
+    src: string;
+    label: string;
+    route: string;
+    viewport: string;
+  } | null>();
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectUrl: string | undefined;
+    const load = async () => {
+      const detail = await api.run(run.id, abort.signal, { preloadArtifacts: false });
+      const job = sortJobs(detail.manifest.jobs).find(({ captures }) => captures.staging || captures.production);
+      const side = job?.captures.staging ? "staging" : "production";
+      const capture = job?.captures[side];
+      if (!job || !capture) return null;
+
+      const src = await loadRunPreview(detail, capture.image, abort.signal);
+      if (src.startsWith("blob:")) {
+        if (abort.signal.aborted) URL.revokeObjectURL(src);
+        else objectUrl = src;
+      }
+      return { src, label: envLabels(detail.manifest)[side], route: job.route, viewport: job.viewport };
+    };
+    load().then(
+      (result) => {
+        if (!abort.signal.aborted) setPreview(result);
+      },
+      () => {
+        if (!abort.signal.aborted) setPreview(null);
+      },
+    );
+    return () => {
+      abort.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [run.id]);
+
+  const outcomes = RUN_STATUSES.flatMap((status) =>
+    status === "incomplete" || !run.summary[status] ? [] : [{ status, count: run.summary[status] }],
+  );
+
+  return (
+    <div className="vg-inspector-content">
+      <div className="vg-inspector-heading">
+        <Status value={run.status} />
+        <h2>{runLabel(run)}</h2>
+        <p>{project}{run.name ? ` · Run #${run.number}` : ""}</p>
+        <Metadata run={run} />
+      </div>
+
+      {preview ? (
+        <figure className="vg-inspector-preview">
+          <img src={preview.src} alt={`${preview.label} screenshot of ${preview.route}`} onError={() => setPreview(null)} />
+          <figcaption>{preview.label} · <code>{preview.route}</code> · {preview.viewport}</figcaption>
+        </figure>
+      ) : (
+        <div className="vg-inspector-placeholder">
+          {preview === undefined ? "Loading evidence preview…" : "Screenshot preview unavailable"}
+        </div>
+      )}
+
+      {!run.complete && <p className="vg-inspector-warning">Coverage is incomplete.</p>}
+      <dl className="vg-inspector-meta">
+        <div><dt>Environment</dt><dd>{run.metadata.environment || "Not supplied"}</dd></div>
+        <div><dt>Started</dt><dd><Timestamp value={run.startedAt} /></dd></div>
+        <div><dt>Duration</dt><dd>{formatDuration(run.durationMs)}</dd></div>
+      </dl>
+
+      <section className="vg-inspector-outcomes" aria-label="Check results">
+        <h3>Checks <span>{run.jobCount}</span></h3>
+        {outcomes.length > 0 && (
+          <>
+            <div className="vg-inspector-bar" aria-hidden="true">
+              {outcomes.map(({ status, count }) => (
+                <span key={status} className={`vg-status-${status}`}
+                  style={{ flexGrow: count }}
+                />
+              ))}
+            </div>
+            <ul>
+              {outcomes.map(({ status, count }) => (
+                <li key={status}>
+                  <Status value={status} />
+                  <strong>{count}</strong>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      <div className="vg-inspector-actions">
+        <Link className="vg-button vg-button-primary" href={`/runs/${run.id}/report`}>
+          Open report <span aria-hidden="true">↗</span>
+        </Link>
+        <Link className="vg-run-link" href={`/runs/${run.id}`}>Run details</Link>
+      </div>
+    </div>
+  );
+}
+
 function RunHistory({
   projects,
   refreshProjects,
@@ -326,6 +428,10 @@ function RunHistory({
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [selectedRunId, setSelectedRunId] = useState<string>();
+  const inspector = useRef<HTMLElement>(null);
+  const runs = !loading && !error ? page?.runs : undefined;
+  const selectedRun = runs?.find(({ id }) => id === selectedRunId) ?? runs?.[0];
   const params = new URLSearchParams(search);
   const selector = params.get("project");
   const selectedProject = projects.find(
@@ -371,13 +477,12 @@ function RunHistory({
     refreshProjects();
   };
   return (
-    <main className="vg-content">
+    <main className="vg-content vg-run-history" data-has-selection={Boolean(selectedRun)}>
       <div className="vg-page-heading">
         <div>
-          <p className="vg-eyebrow">YOUR UI, OVER TIME</p>
           <h1>Run history</h1>
           <p className="vg-muted">
-            A shared view of what changed, with the evidence to understand it.
+            Select a run to preview its evidence and check results.
             {!selectedProject && " Select a project to configure and run a test."}
           </p>
         </div>
@@ -389,35 +494,7 @@ function RunHistory({
         onDeleted={onDeleted}
         onRunCompleted={refresh}
       />
-      <div className="vg-stat-grid">
-        <div className="vg-stat">
-          <span>Projects</span>
-          <strong>{projects.length}</strong>
-          <small>In this workspace</small>
-        </div>
-        <div className="vg-stat">
-          <span>Stored runs</span>
-          <strong>{projects.reduce((sum, item) => sum + item.runCount, 0)}</strong>
-          <small>Original evidence preserved</small>
-        </div>
-        <div className="vg-stat">
-          <span>Matching runs</span>
-          <strong>{loading ? "…" : (page?.total ?? "—")}</strong>
-          <small>Across the active filters</small>
-        </div>
-        <div className="vg-stat vg-stat-note">
-          <span className="vg-evidence-icon" aria-hidden="true">
-            ✓
-          </span>
-          <div>
-            <strong>Evidence comes first</strong>
-            <small>
-              Incomplete coverage stays visible. A passing run is not a release approval.
-            </small>
-          </div>
-        </div>
-      </div>
-      <section className="vg-panel" aria-labelledby="runs-heading">
+      <section className="vg-panel vg-run-queue" aria-labelledby="runs-heading">
         <div className="vg-panel-heading">
           <div>
             <h2 id="runs-heading">
@@ -553,18 +630,14 @@ function RunHistory({
                 <tr>
                   <th>Run / project</th>
                   <th>Result</th>
-                  <th>Revision</th>
-                  <th>Environment</th>
-                  <th>Checks</th>
+                  <th className="vg-run-list-revision">Revision</th>
                   <th>Started</th>
-                  <th>
-                    <span className="vg-sr-only">View run</span>
-                  </th>
+                  <th><span className="vg-sr-only">Preview run</span></th>
                 </tr>
               </thead>
               <tbody>
                 {page.runs.map((run) => (
-                  <tr key={run.id}>
+                  <tr key={run.id} data-selected={selectedRun?.id === run.id}>
                     <td>
                       <Link className="vg-run-link" href={`/runs/${run.id}`}>
                         {runLabel(run)}
@@ -577,27 +650,28 @@ function RunHistory({
                     <td>
                       <Status value={run.status} />
                     </td>
-                    <td>
+                    <td className="vg-run-list-revision">
                       <Metadata run={run} />
                       {!run.metadata.branch &&
                         !run.metadata.commit &&
                         !run.metadata.pullRequest &&
                         !run.metadata.deployment && <span className="vg-muted">Not supplied</span>}
                     </td>
+                    <td className="vg-nowrap"><Timestamp value={run.startedAt} /></td>
                     <td>
-                      <span className="vg-env">{run.metadata.environment}</span>
-                    </td>
-                    <td>
-                      <strong>{run.jobCount}</strong>
-                      <small className="vg-table-secondary">{formatDuration(run.durationMs)}</small>
-                    </td>
-                    <td className="vg-nowrap">
-                      <Timestamp value={run.startedAt} />
-                    </td>
-                    <td>
-                      <Link className="vg-row-arrow" href={`/runs/${run.id}`}>
-                        <span className="vg-sr-only">Open {runLabel(run)}</span>↗
-                      </Link>
+                      <button
+                        type="button"
+                        className="vg-run-select"
+                        aria-label={`Preview ${runLabel(run)}`}
+                        aria-controls="run-inspector"
+                        aria-pressed={selectedRun?.id === run.id}
+                        onClick={() => {
+                          setSelectedRunId(run.id);
+                          if (matchMedia("(max-width: 1030px)").matches) inspector.current?.focus();
+                        }}
+                      >
+                        Preview
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -631,6 +705,15 @@ function RunHistory({
           </div>
         )}
       </section>
+      {selectedRun && (
+        <aside id="run-inspector" ref={inspector} tabIndex={-1} className="vg-panel vg-run-inspector" aria-label="Selected run">
+          <RunInspector
+            key={selectedRun.id}
+            run={selectedRun}
+            project={projects.find(({ id }) => id === selectedRun.projectId)?.name ?? selectedRun.projectId}
+          />
+        </aside>
+      )}
       <p className="vg-footer-note">
         Immutable run evidence · No release approval is implied by a run status
       </p>
@@ -769,7 +852,7 @@ function RunView({
           {(["regression", "review", "error", "accepted", "pass"] as const).map((status) => (
             <div key={status}>
               <Status value={status} />
-              <strong>{run.summary[status]}</strong>
+              <strong>{count}</strong>
             </div>
           ))}
         </div>

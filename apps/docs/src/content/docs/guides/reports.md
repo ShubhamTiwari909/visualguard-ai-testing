@@ -128,7 +128,7 @@ The top of the report shows the run number, the site addresses, the start time a
 
 Below that are status buttons, one per status, with a count. Click one to show only those jobs. Click several to combine them. Click again to remove a filter.
 
-The list on the left shows every job, sorted with errors first, then regressions, reviews, accepted and passed jobs. Each line shows the route, the viewport and a short summary, such as `2.4% changed · 3 regions` or `Identical`. Type in **Search routes** to filter by route, viewport or name.
+The list on the left shows every job, sorted with errors first, then regressions, reviews, accepted and passed jobs. Each line shows the route, the viewport and a short summary, such as `2.4% changed · 3 regions` or `Identical`. Type in **Search checks** to filter by route, viewport or name.
 
 ## 5. Compare the screenshots
 
@@ -154,11 +154,12 @@ Two checkboxes change the display:
 - **Regions** (`r`) draws boxes around each changed region.
 - **Actual size** (`z`) shows the screenshot at its real pixel size instead of fitting the window.
 
-Below the screenshots, you can find:
+**Change details** shows the reasons for the status, such as `Broken image` or `Ignored 2 areas that change on every load`. Choose a numbered region there to highlight it in the screenshots and update **Region detail**.
 
-- **Findings**: the reasons for the status, such as `Broken image` or `Ignored 2 areas that change on every load`.
-- **AI analysis**, when AI ran: a title and summary, **Likely cause**, **Affected** and **Suggested fix**.
-- **Changed regions**: crops of each region from both sides and the diff, with the elements and style properties that changed. Click a region to highlight it in the screenshots.
+Below the comparison, you can find:
+
+- **Region detail** shows the selected region's crops from both sides and the diff, along with changed elements and style properties when available.
+- **AI analysis**, when AI ran, shows a title and summary, **Likely cause**, **Affected** and **Suggested fix**.
 - **Page health**: for each side, the HTTP status, capture time and attempts, console errors, failed requests and broken images. With performance and accessibility checks on, it also shows load times, page weight and failing accessibility rules.
 
 ### Keyboard shortcuts
@@ -216,7 +217,7 @@ In CI, upload the run folder as a build artifact. Set `report.publicURL` to wher
 
 ## Example: reviewing a pull request run
 
-Sam's test run ends with `14 passed · 1 review · 0 regressions`. Sam runs `npx visualguard report`, clicks the **review** status button, and opens `/pricing · mobile`. The **Diff** view shows one region around the plan cards. **Changed regions** lists a `margin-top` change on `.plan-card`, which Sam made on purpose. Sam clicks **Accept change**, and the job turns `accepted`.
+Sam's test run ends with `14 passed · 1 review · 0 regressions`. Sam runs `npx visualguard report`, clicks the **review** status button, and opens `/pricing · mobile`. The **Diff** view shows one region around the plan cards. **Region detail** lists a `margin-top` change on `.plan-card`, which Sam made on purpose. Sam clicks **Accept change**, and the job turns `accepted`.
 
 ## Verify the report
 
