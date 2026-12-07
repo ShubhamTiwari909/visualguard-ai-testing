@@ -898,7 +898,7 @@ function RunView({
           {(["regression", "review", "error", "accepted", "pass"] as const).map((status) => (
             <div key={status}>
               <Status value={status} />
-              <strong>{count}</strong>
+              <strong>{run.summary[status]}</strong>
             </div>
           ))}
         </div>
