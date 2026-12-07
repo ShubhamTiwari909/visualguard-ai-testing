@@ -102,7 +102,11 @@ function Screenshot({
  * Draw highlight rectangles over changed screenshot areas. Coordinates come from the captured
  * image, so the overlay uses the same dimensions as its canvas.
  */
-function Regions({ job, focusedRegion, anchor = true }: {
+function Regions({
+  job,
+  focusedRegion,
+  anchor = true,
+}: {
   job: JobResult;
   focusedRegion?: number;
   anchor?: boolean;
