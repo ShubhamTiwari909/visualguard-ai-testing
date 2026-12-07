@@ -392,7 +392,10 @@ describe("F01 shared evidence history", () => {
     const path = "jobs/home/candidate.png";
     const image = Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024, 1)]);
     await writeFile(join(runDir, path), image);
-    await writeFile(join(runDir, "jobs/home/reference.png"), Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]));
+    await writeFile(
+      join(runDir, "jobs/home/reference.png"),
+      Buffer.concat([PNG, Buffer.alloc(3 * 1024 * 1024)]),
+    );
     const { run } = await importRun(repository, store, {
       projectId: "storefront",
       runDir,
@@ -400,7 +403,9 @@ describe("F01 shared evidence history", () => {
     });
     const base = await serve();
     const originalFetch = globalThis.fetch;
-    const dashboardFetch = vi.fn((url: string, init?: RequestInit) => originalFetch(base + url, init));
+    const dashboardFetch = vi.fn((url: string, init?: RequestInit) =>
+      originalFetch(base + url, init),
+    );
     vi.stubGlobal("fetch", dashboardFetch);
     let preview: string | undefined;
     try {
@@ -415,7 +420,9 @@ describe("F01 shared evidence history", () => {
         runPath,
         ...[0, 1, 2, 3].map((chunk) => `${runPath}/artifacts/${path}?chunk=${chunk}`),
       ]);
-      expect(Buffer.from(await (await originalFetch(preview)).arrayBuffer()).equals(image)).toBe(true);
+      expect(Buffer.from(await (await originalFetch(preview)).arrayBuffer()).equals(image)).toBe(
+        true,
+      );
     } finally {
       if (preview) URL.revokeObjectURL(preview);
       vi.unstubAllGlobals();

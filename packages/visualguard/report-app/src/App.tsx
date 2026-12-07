@@ -156,13 +156,11 @@ export function App({ data }: { data: ReportData }) {
     setFocusedRegion(undefined);
     requestAnimationFrame(() => {
       setFocusedRegion(id);
-      document
-        .getElementById(`region-box-${id}`)
-        ?.scrollIntoView({
-          block: "nearest",
-          inline: "nearest",
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-        });
+      document.getElementById(`region-box-${id}`)?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
     });
   }, []);
 
@@ -313,14 +311,14 @@ export function App({ data }: { data: ReportData }) {
       </header>
 
       <div id="report-workspace" className="vg-report-workspace min-h-0 flex-1">
-        <nav
-          aria-label="Jobs"
-          className="vg-report-panel vg-report-checks"
-        >
+        <nav aria-label="Jobs" className="vg-report-panel vg-report-checks">
           <div className="p-3">
             <h2 className="mb-2.5 text-sm font-semibold">
-              Checks <span className="ml-1 font-normal text-slate-600 dark:text-slate-300">
-                {visibleJobs.length === jobs.length ? jobs.length : `${visibleJobs.length} of ${jobs.length}`}
+              Checks{" "}
+              <span className="ml-1 font-normal text-slate-600 dark:text-slate-300">
+                {visibleJobs.length === jobs.length
+                  ? jobs.length
+                  : `${visibleJobs.length} of ${jobs.length}`}
               </span>
             </h2>
             <label htmlFor="search" className="sr-only">
@@ -354,7 +352,12 @@ export function App({ data }: { data: ReportData }) {
                   >
                     <StatusIcon status={job.status} className="mt-0.5 size-4" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-xs font-semibold" title={job.route}>{job.route}</span>
+                      <span
+                        className="block truncate font-mono text-xs font-semibold"
+                        title={job.route}
+                      >
+                        {job.route}
+                      </span>
                       <span className="block truncate text-[11px] text-slate-600 dark:text-slate-300">
                         {job.viewport} · {jobSummary(job) || STATUS_LABEL[job.status]}
                       </span>

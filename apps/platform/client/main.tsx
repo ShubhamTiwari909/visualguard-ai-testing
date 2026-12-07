@@ -2,7 +2,12 @@ import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { FormEvent, MouseEvent, ReactNode } from "react";
 import { App as ReportApp } from "../../../packages/visualguard/report-app/src/App";
-import { envLabels, formatDuration, jobSummary, sortJobs } from "../../../packages/visualguard/report-app/src/data";
+import {
+  envLabels,
+  formatDuration,
+  jobSummary,
+  sortJobs,
+} from "../../../packages/visualguard/report-app/src/data";
 import { api, artifactUrl, loadRunPreview, reportManifest, releaseArtifacts } from "./api";
 import {
   RUN_STATUSES,
@@ -323,7 +328,9 @@ function RunInspector({ run, project }: { run: StoredRun; project: string }) {
     let objectUrl: string | undefined;
     const load = async () => {
       const detail = await api.run(run.id, abort.signal, { preloadArtifacts: false });
-      const job = sortJobs(detail.manifest.jobs).find(({ captures }) => captures.staging || captures.production);
+      const job = sortJobs(detail.manifest.jobs).find(
+        ({ captures }) => captures.staging || captures.production,
+      );
       const side = job?.captures.staging ? "staging" : "production";
       const capture = job?.captures[side];
       if (!job || !capture) return null;
@@ -333,7 +340,12 @@ function RunInspector({ run, project }: { run: StoredRun; project: string }) {
         if (abort.signal.aborted) URL.revokeObjectURL(src);
         else objectUrl = src;
       }
-      return { src, label: envLabels(detail.manifest)[side], route: job.route, viewport: job.viewport };
+      return {
+        src,
+        label: envLabels(detail.manifest)[side],
+        route: job.route,
+        viewport: job.viewport,
+      };
     };
     load().then(
       (result) => {
@@ -358,14 +370,23 @@ function RunInspector({ run, project }: { run: StoredRun; project: string }) {
       <div className="vg-inspector-heading">
         <Status value={run.status} />
         <h2>{runLabel(run)}</h2>
-        <p>{project}{run.name ? ` · Run #${run.number}` : ""}</p>
+        <p>
+          {project}
+          {run.name ? ` · Run #${run.number}` : ""}
+        </p>
         <Metadata run={run} />
       </div>
 
       {preview ? (
         <figure className="vg-inspector-preview">
-          <img src={preview.src} alt={`${preview.label} screenshot of ${preview.route}`} onError={() => setPreview(null)} />
-          <figcaption>{preview.label} · <code>{preview.route}</code> · {preview.viewport}</figcaption>
+          <img
+            src={preview.src}
+            alt={`${preview.label} screenshot of ${preview.route}`}
+            onError={() => setPreview(null)}
+          />
+          <figcaption>
+            {preview.label} · <code>{preview.route}</code> · {preview.viewport}
+          </figcaption>
         </figure>
       ) : (
         <div className="vg-inspector-placeholder">
@@ -375,20 +396,31 @@ function RunInspector({ run, project }: { run: StoredRun; project: string }) {
 
       {!run.complete && <p className="vg-inspector-warning">Coverage is incomplete.</p>}
       <dl className="vg-inspector-meta">
-        <div><dt>Environment</dt><dd>{run.metadata.environment || "Not supplied"}</dd></div>
-        <div><dt>Started</dt><dd><Timestamp value={run.startedAt} /></dd></div>
-        <div><dt>Duration</dt><dd>{formatDuration(run.durationMs)}</dd></div>
+        <div>
+          <dt>Environment</dt>
+          <dd>{run.metadata.environment || "Not supplied"}</dd>
+        </div>
+        <div>
+          <dt>Started</dt>
+          <dd>
+            <Timestamp value={run.startedAt} />
+          </dd>
+        </div>
+        <div>
+          <dt>Duration</dt>
+          <dd>{formatDuration(run.durationMs)}</dd>
+        </div>
       </dl>
 
       <section className="vg-inspector-outcomes" aria-label="Check results">
-        <h3>Checks <span>{run.jobCount}</span></h3>
+        <h3>
+          Checks <span>{run.jobCount}</span>
+        </h3>
         {outcomes.length > 0 && (
           <>
             <div className="vg-inspector-bar" aria-hidden="true">
               {outcomes.map(({ status, count }) => (
-                <span key={status} className={`vg-status-${status}`}
-                  style={{ flexGrow: count }}
-                />
+                <span key={status} className={`vg-status-${status}`} style={{ flexGrow: count }} />
               ))}
             </div>
             <ul>
@@ -406,7 +438,9 @@ function RunInspector({ run, project }: { run: StoredRun; project: string }) {
         <Link className="vg-button vg-button-primary" href={`/runs/${run.id}/report`}>
           Open report <span aria-hidden="true">↗</span>
         </Link>
-        <Link className="vg-run-link" href={`/runs/${run.id}`}>Run details</Link>
+        <Link className="vg-run-link" href={`/runs/${run.id}`}>
+          Run details
+        </Link>
       </div>
     </div>
   );
@@ -632,7 +666,9 @@ function RunHistory({
                   <th>Result</th>
                   <th className="vg-run-list-revision">Revision</th>
                   <th>Started</th>
-                  <th><span className="vg-sr-only">Preview run</span></th>
+                  <th>
+                    <span className="vg-sr-only">Preview run</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -657,7 +693,9 @@ function RunHistory({
                         !run.metadata.pullRequest &&
                         !run.metadata.deployment && <span className="vg-muted">Not supplied</span>}
                     </td>
-                    <td className="vg-nowrap"><Timestamp value={run.startedAt} /></td>
+                    <td className="vg-nowrap">
+                      <Timestamp value={run.startedAt} />
+                    </td>
                     <td>
                       <button
                         type="button"
@@ -706,11 +744,19 @@ function RunHistory({
         )}
       </section>
       {selectedRun && (
-        <aside id="run-inspector" ref={inspector} tabIndex={-1} className="vg-panel vg-run-inspector" aria-label="Selected run">
+        <aside
+          id="run-inspector"
+          ref={inspector}
+          tabIndex={-1}
+          className="vg-panel vg-run-inspector"
+          aria-label="Selected run"
+        >
           <RunInspector
             key={selectedRun.id}
             run={selectedRun}
-            project={projects.find(({ id }) => id === selectedRun.projectId)?.name ?? selectedRun.projectId}
+            project={
+              projects.find(({ id }) => id === selectedRun.projectId)?.name ?? selectedRun.projectId
+            }
           />
         </aside>
       )}

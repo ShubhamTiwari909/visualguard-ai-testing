@@ -51,7 +51,9 @@ const SEVERITY_STYLE: Record<Finding["severity"], string> = {
 function Findings({ findings }: { findings: Finding[] }) {
   return (
     <section aria-labelledby="findings-title">
-      <h4 id="findings-title" className="sr-only">Findings</h4>
+      <h4 id="findings-title" className="sr-only">
+        Findings
+      </h4>
       <ul className="space-y-1.5">
         {findings.map((finding, index) => (
           <li
@@ -458,7 +460,9 @@ export function JobDetail(props: JobDetailProps) {
           {props.actions && <div className="ml-auto flex gap-2">{props.actions}</div>}
         </div>
         {job.name && job.name !== job.route && (
-          <p className="break-all font-mono text-xs text-slate-600 dark:text-slate-300">{job.route}</p>
+          <p className="break-all font-mono text-xs text-slate-600 dark:text-slate-300">
+            {job.route}
+          </p>
         )}
         {job.captures.production?.approvedReference && (
           <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -562,7 +566,9 @@ export function JobDetail(props: JobDetailProps) {
             focusedRegion={props.focusedRegion}
           />
         </section>
-        {region && <RegionDetail region={region} labels={labels} onFocusRegion={props.onFocusRegion} />}
+        {region && (
+          <RegionDetail region={region} labels={labels} onFocusRegion={props.onFocusRegion} />
+        )}
         {job.analysis && <Analysis job={job} />}
         {(job.captures.production || job.captures.staging) && <Health job={job} labels={labels} />}
       </div>
@@ -570,11 +576,17 @@ export function JobDetail(props: JobDetailProps) {
         <aside className="vg-report-panel vg-report-findings" aria-label="Change details">
           <h3 className="text-sm font-semibold">Change details</h3>
           {hasFindings && <Findings findings={findings} />}
-          {!hasFindings && summary && <p className="text-sm text-slate-700 dark:text-slate-300">{summary}</p>}
+          {!hasFindings && summary && (
+            <p className="text-sm text-slate-700 dark:text-slate-300">{summary}</p>
+          )}
           {region && (
             <div>
               <h4 className="mb-2 text-xs font-semibold">Changed regions</h4>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select changed region">
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Select changed region"
+              >
                 {job.regions.map((item) => (
                   <button
                     key={item.id}
