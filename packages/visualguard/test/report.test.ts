@@ -127,6 +127,45 @@ describe("static report (file://)", () => {
     await page.close();
   });
 
+  it("keeps the slider usable deep in an actual-size screenshot", async () => {
+    const url = pathToFileURL(join(runDir, "index.html")).href;
+    const { page, errors } = await openReport(url + "#/jobs/alignment__desktop?view=slider");
+    try {
+      await page.setViewportSize({ width: 1440, height: 520 });
+      await page.getByRole("checkbox", { name: /Actual size/ }).check();
+      const slider = page.getByRole("slider", { name: /Slider position/ });
+      const workspace = page.locator(".vg-report-workspace");
+      const canvas = page.locator(".vg-report-slider-drag");
+
+      await workspace.evaluate((element) => element.scrollTo(0, 300));
+      const workspaceBox = (await workspace.boundingBox())!;
+      await expect
+        .poll(async () => {
+          const box = await slider.boundingBox();
+          return box && Math.abs(box.y - workspaceBox.y) < 40;
+        })
+        .toBe(true);
+      expect(await workspace.evaluate((element) => element.scrollTop)).toBeGreaterThan(250);
+
+      const box = (await canvas.boundingBox())!;
+      const y = workspaceBox.y + 160;
+      expect(y - box.y).toBeGreaterThan(250);
+      await page.mouse.move(box.x + box.width * 0.25, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.55, y, { steps: 4 });
+      await page.mouse.up();
+      expect(await slider.inputValue()).toBe("55");
+
+      const scrollTop = await workspace.evaluate((element) => element.scrollTop);
+      await slider.press("ArrowRight");
+      expect(await slider.inputValue()).toBe("56");
+      expect(await workspace.evaluate((element) => element.scrollTop)).toBe(scrollTop);
+      expect(errors).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
+
   it("has no serious accessibility violations in light and dark themes", async () => {
     const { page } = await openReport(pathToFileURL(join(runDir, "index.html")).href);
     for (const theme of ["light", "dark"]) {

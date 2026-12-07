@@ -149,6 +149,8 @@ Pick a view with the **Comparison mode** buttons or a number key:
 | Onion skin   | `3` | One image over the other, with an opacity slider.                                   | Check alignment and spacing.                      |
 | Diff         | `4` | The diff image, with changed pixels highlighted. Not available when the job passed. | Find every changed pixel at a glance.             |
 
+In **Slider** view, drag horizontally anywhere on the screenshots to move the divider. The slider stays visible while you scroll through the comparison and supports arrow-key adjustments. On touchscreens in **Actual size** mode, swipe to pan the image or use the sticky slider to move the divider.
+
 Two checkboxes change the display:
 
 - **Regions** (`r`) draws boxes around each changed region.

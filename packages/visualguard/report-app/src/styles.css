@@ -176,6 +176,27 @@ body {
   object-fit: contain;
 }
 
+.vg-report-slider-controls {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 36px;
+  padding-block: 5px;
+  background: var(--report-panel);
+  border-bottom: 1px solid var(--report-border);
+}
+
+.vg-report-slider-drag {
+  position: absolute;
+  inset: 0;
+  cursor: ew-resize;
+  touch-action: pan-y pinch-zoom;
+}
+
+.vg-report-slider-drag[data-actual-size="true"] {
+  touch-action: auto;
+}
+
 .vg-report-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

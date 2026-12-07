@@ -9,7 +9,7 @@
  * Beginner reference: docs/READING-THE-CODE.md in the repository root.
  */
 
-import { useState, type ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
 import { canvasSize, envLabels, type JobResult, type RunManifest } from "./data";
 
 export type CompareMode = "side" | "slider" | "onion" | "diff";
@@ -209,9 +209,17 @@ export function Compare({
   }
 
   if (mode === "slider") {
+    const moveDivider = (event: PointerEvent<HTMLDivElement>) => {
+      const { left, width } = event.currentTarget.getBoundingClientRect();
+      if (width > 0) {
+        const percent = ((event.clientX - left) / width) * 100;
+        setSlider(Math.max(0, Math.min(100, Math.round(percent))));
+      }
+    };
+
     return (
       <div>
-        <div className="mb-2 flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="vg-report-slider-controls mb-2 flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span>{labels.production}</span>
           <input
             type="range"
@@ -220,7 +228,7 @@ export function Compare({
             value={slider}
             onChange={(event) => setSlider(Number(event.target.value))}
             aria-label={`Slider position: ${labels.production} on the left, ${labels.staging} on the right`}
-            className="min-w-0 max-w-48 flex-1 accent-sky-600"
+            className="min-w-0 max-w-72 flex-1 accent-sky-600"
           />
           <span>{labels.staging}</span>
         </div>
@@ -239,6 +247,22 @@ export function Compare({
             style={{ left: `${slider}%` }}
           />
           {overlay}
+          <div
+            className="vg-report-slider-drag"
+            data-actual-size={actualSize}
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              if (event.pointerType === "mouse") moveDivider(event);
+            }}
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) moveDivider(event);
+            }}
+            onPointerUp={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) moveDivider(event);
+            }}
+          />
         </Canvas>
       </div>
     );
