@@ -62,13 +62,13 @@ Local mode has no sign-in screen. Details: [Enable dashboard login](/dashboard/l
 
 **What it shows**
 
-- Three counters: **Projects** (in this workspace), **Stored runs** (all runs) and **Matching runs** (runs that match the active filters).
-- A note, **Evidence comes first**: incomplete coverage stays visible, and a passing run is not a release approval.
-- The **All runs** table with these columns: **Run / project**, **Result**, **Revision** (branch, commit, pull request and deployment), **Environment**, **Checks** (count and duration) and **Started**.
+- The **All runs** table shows the run and project, result, revision and start time.
+- The selected run's preview shows a screenshot when available, plus the environment, duration and check results. Incomplete coverage is flagged in this panel.
 - 25 runs per page, with **Previous** and **Next**.
 
 **What you can do**
 
+- Choose **Preview** to inspect another run without leaving the list. Choose **Open report** for the comparison viewer or **Run details** for team review and saved evidence.
 - Search with **Search runs, routes, or revisions…**. It matches route, check name, viewport, branch or revision.
 - Filter by **Project**, **Status** and **Environment**, then choose **Apply filters**. **Clear** removes all filters.
 - Open **Revision, deployment & date filters** to filter by **Branch**, **Commit**, **Deployment**, **Pull request**, **From** and **Through**. Dates use UTC. Revision and environment filters must match exactly.

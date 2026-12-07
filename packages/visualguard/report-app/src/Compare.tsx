@@ -9,7 +9,7 @@
  * Beginner reference: docs/READING-THE-CODE.md in the repository root.
  */
 
-import { useState, type ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode } from "react";
 import { canvasSize, envLabels, type JobResult, type RunManifest } from "./data";
 
 export type CompareMode = "side" | "slider" | "onion" | "diff";
@@ -102,14 +102,22 @@ function Screenshot({
  * Draw highlight rectangles over changed screenshot areas. Coordinates come from the captured
  * image, so the overlay uses the same dimensions as its canvas.
  */
-function Regions({ job, focusedRegion }: { job: JobResult; focusedRegion?: number }) {
+function Regions({
+  job,
+  focusedRegion,
+  anchor = true,
+}: {
+  job: JobResult;
+  focusedRegion?: number;
+  anchor?: boolean;
+}) {
   const canvas = canvasSize(job)!;
   return (
     <>
       {job.regions.map((region) => (
         <div
           key={region.id}
-          id={`region-box-${region.id}`}
+          id={anchor ? `region-box-${region.id}` : undefined}
           className={`pointer-events-none absolute rounded-sm border-2 border-rose-500 bg-rose-500/10 ${
             focusedRegion === region.id ? "region-flash" : ""
           }`}
@@ -177,7 +185,7 @@ export function Compare({
 
   if (mode === "side") {
     return (
-      <div className={actualSize ? "space-y-4" : "grid grid-cols-1 gap-4 md:grid-cols-2"}>
+      <div className={actualSize ? "space-y-4" : "vg-report-split"}>
         <Canvas job={job} actualSize={actualSize} label={labels.production}>
           <Screenshot
             job={job}
@@ -194,16 +202,24 @@ export function Compare({
             size={staging.size}
             alt={`${labels.staging} screenshot of ${job.route}`}
           />
-          {overlay}
+          {showRegions && <Regions job={job} focusedRegion={focusedRegion} anchor={false} />}
         </Canvas>
       </div>
     );
   }
 
   if (mode === "slider") {
+    const moveDivider = (event: PointerEvent<HTMLDivElement>) => {
+      const { left, width } = event.currentTarget.getBoundingClientRect();
+      if (width > 0) {
+        const percent = ((event.clientX - left) / width) * 100;
+        setSlider(Math.max(0, Math.min(100, Math.round(percent))));
+      }
+    };
+
     return (
       <div>
-        <div className="mb-2 flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="vg-report-slider-controls mb-2 flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span>{labels.production}</span>
           <input
             type="range"
@@ -212,7 +228,7 @@ export function Compare({
             value={slider}
             onChange={(event) => setSlider(Number(event.target.value))}
             aria-label={`Slider position: ${labels.production} on the left, ${labels.staging} on the right`}
-            className="w-48 accent-sky-600"
+            className="min-w-0 max-w-72 flex-1 accent-sky-600"
           />
           <span>{labels.staging}</span>
         </div>
@@ -231,6 +247,22 @@ export function Compare({
             style={{ left: `${slider}%` }}
           />
           {overlay}
+          <div
+            className="vg-report-slider-drag"
+            data-actual-size={actualSize}
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              if (event.pointerType === "mouse") moveDivider(event);
+            }}
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) moveDivider(event);
+            }}
+            onPointerUp={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) moveDivider(event);
+            }}
+          />
         </Canvas>
       </div>
     );
@@ -248,7 +280,7 @@ export function Compare({
             value={opacity}
             onChange={(event) => setOpacity(Number(event.target.value))}
             aria-label={`${labels.staging} opacity`}
-            className="w-48 accent-sky-600"
+            className="min-w-0 max-w-48 flex-1 accent-sky-600"
           />
           <span>{labels.staging}</span>
         </div>

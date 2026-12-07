@@ -127,7 +127,7 @@ export function App({ data }: { data: ReportData }) {
   const select = useCallback((id: string) => {
     setSelectedId(id);
     setFocusedRegion(undefined);
-    document.getElementById("main")?.scrollTo({ top: 0 });
+    document.getElementById("report-workspace")?.scrollTo({ top: 0 });
   }, []);
 
   /**
@@ -156,9 +156,11 @@ export function App({ data }: { data: ReportData }) {
     setFocusedRegion(undefined);
     requestAnimationFrame(() => {
       setFocusedRegion(id);
-      document
-        .getElementById(`region-box-${id}`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      document.getElementById(`region-box-${id}`)?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
     });
   }, []);
 
@@ -208,14 +210,14 @@ export function App({ data }: { data: ReportData }) {
   const urls = manifest.config.baseURL;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="vg-report-desk flex h-full flex-col">
       {manifest.incomplete && (
         <div role="alert" className="bg-amber-100 p-3 text-amber-950">
           Incomplete run: shards or expected jobs are missing. This report cannot establish a
           passing result.
         </div>
       )}
-      <header className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+      <header className="vg-report-header border-b px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex items-center gap-2">
             <svg
@@ -308,14 +310,19 @@ export function App({ data }: { data: ReportData }) {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav
-          aria-label="Jobs"
-          className="flex max-h-72 shrink-0 flex-col border-b border-slate-200 md:max-h-none md:w-80 md:border-r md:border-b-0 dark:border-slate-800"
-        >
+      <div id="report-workspace" className="vg-report-workspace min-h-0 flex-1">
+        <nav aria-label="Jobs" className="vg-report-panel vg-report-checks">
           <div className="p-3">
+            <h2 className="mb-2.5 text-sm font-semibold">
+              Checks{" "}
+              <span className="ml-1 font-normal text-slate-600 dark:text-slate-300">
+                {visibleJobs.length === jobs.length
+                  ? jobs.length
+                  : `${visibleJobs.length} of ${jobs.length}`}
+              </span>
+            </h2>
             <label htmlFor="search" className="sr-only">
-              Search routes
+              Search checks
             </label>
             <input
               id="search"
@@ -323,11 +330,11 @@ export function App({ data }: { data: ReportData }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search routes  /"
+              placeholder="Search checks  /"
               className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm placeholder:text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:placeholder:text-slate-400"
             />
           </div>
-          <ul ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          <ul ref={listRef} className="min-h-0 overflow-y-auto px-2 pb-2">
             {visibleJobs.map((job) => {
               const active = job.id === selectedId;
               return (
@@ -337,22 +344,22 @@ export function App({ data }: { data: ReportData }) {
                     data-job-id={job.id}
                     aria-current={active ? "true" : undefined}
                     onClick={() => select(job.id)}
-                    className={`flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left ${
+                    className={`flex w-full items-start gap-2 rounded-md px-2 py-2.5 text-left ${
                       active
-                        ? "bg-sky-100 dark:bg-sky-900/60"
+                        ? "vg-report-check-selected"
                         : "hover:bg-slate-100 dark:hover:bg-slate-800/70"
                     }`}
                   >
                     <StatusIcon status={job.status} className="mt-0.5 size-4" />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2">
-                        <span className="truncate font-mono text-sm">{job.route}</span>
-                        <span className="ml-auto shrink-0 text-[11px] text-slate-600 dark:text-slate-300">
-                          {job.viewport}
-                        </span>
+                      <span
+                        className="block truncate font-mono text-xs font-semibold"
+                        title={job.route}
+                      >
+                        {job.route}
                       </span>
-                      <span className="block truncate text-xs text-slate-600 dark:text-slate-300">
-                        {jobSummary(job) || STATUS_LABEL[job.status]}
+                      <span className="block truncate text-[11px] text-slate-600 dark:text-slate-300">
+                        {job.viewport} · {jobSummary(job) || STATUS_LABEL[job.status]}
                       </span>
                     </span>
                   </button>
@@ -363,13 +370,13 @@ export function App({ data }: { data: ReportData }) {
               <li className="px-2 py-4 text-sm text-slate-500">No jobs match.</li>
             )}
           </ul>
-          <p className="hidden border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500 md:block dark:border-slate-800 dark:text-slate-400">
+          <p className="vg-report-shortcuts hidden border-t px-3 py-2 text-[11px] text-slate-600 lg:block dark:text-slate-300">
             <Kbd>j</Kbd>/<Kbd>k</Kbd> next/previous · <Kbd>1</Kbd>–<Kbd>4</Kbd> views · <Kbd>/</Kbd>{" "}
             search
           </p>
         </nav>
 
-        <main id="main" className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+        <main id="main" className="min-w-0">
           {selected ? (
             <JobDetail
               key={selected.id}

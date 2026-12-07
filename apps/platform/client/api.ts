@@ -24,7 +24,7 @@ export const api = {
     ),
   projects: (signal: AbortSignal) => request<{ projects: Project[] }>("/api/projects", { signal }),
   runs: (search: string, signal: AbortSignal) => request<RunPage>(`/api/runs${search}`, { signal }),
-  async run(id: string, signal: AbortSignal): Promise<RunDetail> {
+  async run(id: string, signal: AbortSignal, { preloadArtifacts = true } = {}) {
     const run = await request<
       RunDetail & { manifestTransfer?: { size: number; hash: string; chunks: number } }
     >(`/api/runs/${encodeURIComponent(id)}`, { signal });
@@ -37,6 +37,8 @@ export const api = {
       );
       run.manifest = JSON.parse(new TextDecoder().decode(bytes)) as RunDetail["manifest"];
     }
+    if (!preloadArtifacts) return run;
+
     // Large objects use bounded responses on every deployment, including Vercel.
     const shared = new Map<string, string>();
     for (const artifact of run.artifacts)
@@ -74,6 +76,16 @@ const rawArtifactUrl = (id: string, path: string) =>
   `/api/runs/${encodeURIComponent(id)}/artifacts/${path.split("/").map(encodeURIComponent).join("/")}`;
 export const artifactUrl = (id: string, path: string) =>
   urls.get(`${id}:${path}`) ?? rawArtifactUrl(id, path);
+/** Load only the selected screenshot when opening a run preview. */
+export async function loadRunPreview(run: RunDetail, path: string, signal: AbortSignal) {
+  const artifact = run.artifacts.find((item) => item.path === path);
+  if (!artifact || artifact.size <= 2 * 1024 * 1024) return rawArtifactUrl(run.id, path);
+
+  const bytes = await download(rawArtifactUrl(run.id, path), artifact.size, artifact.hash, signal);
+  signal.throwIfAborted();
+  return URL.createObjectURL(new Blob([bytes], { type: artifact.mediaType }));
+}
+
 export function releaseArtifacts(id: string) {
   for (const [key, url] of urls)
     if (key.startsWith(`${id}:`)) {
